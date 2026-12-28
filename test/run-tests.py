@@ -107,7 +107,7 @@ CASES = [
     Case("small-pillar", cave([rect(0, -3, 40, 3)], [rect(19, -0.8, 20.6, 0.8)]), 40, [40]),
     # A pillar of 0.6 m2 is too small to divide the tunnel, but without the pillar rule the line
     # still has to go around it and not over it
-    Case("tiny-pillar", TINY_PILLAR, 40, [40]),
+    Case("tiny-pillar", TINY_PILLAR, 40, [40], rock=(19, -0.4, 19.8, 0.4)),
     Case("tiny-pillar-around", TINY_PILLAR, 40, [40], rock=(19, -0.4, 19.8, 0.4),
          options=["--pillar-rule-min", "0"]),
     Case("tiny-pillar-stations", TINY_PILLAR, 40, [40], rock=(19, -0.4, 19.8, 0.4),
@@ -119,9 +119,15 @@ CASES = [
     # The pillar rule. The middle line divides 5 m before the pillar, where it is as far from the
     # pillar as from the walls. On that way it turns 3 m aside, so the way around is the length of
     # the pillar and two times the hypotenuse of 5 and 3 m, which is 5.8 m.
-    Case("short-pillar", SHORT_PILLAR, 50, [50]),
+    # If the pillar does not divide the tunnel, the line still goes around it, on one side only.
+    Case("short-pillar", SHORT_PILLAR, 50, [51.7], tolerance=0.8, rock=(21.5, -1, 28.5, 1)),
+    Case("short-pillar-stations", SHORT_PILLAR, 50, [51], rock=(21.5, -1, 28.5, 1), options=["--stations", "50"]),
+    Case("short-pillar-crossed", SHORT_PILLAR, 50, [50], tolerance=0.3, options=["--cross-pillars"]),
+    # A side tunnel leaves from beside the pillar, from the narrower side that the main line does not take
+    Case("pillar-side-tunnel", cave([rect(0, -5, 50, 5), rect(23, 0, 26, 25)], [rect(21, 0, 28, 2)]), 50, None,
+         longer_than=70, rock=(21, 0, 28, 2)),
     Case("long-pillar", LONG_PILLAR, 50, [51.7, 22.7], {"P1": [14.5, 22.7, 14.5]}),
-    Case("long-pillar-150", LONG_PILLAR, 50, [50], options=["--pillar-rule-min", "150"]),
+    Case("long-pillar-150", LONG_PILLAR, 50, [51.7], rock=(19.5, -1, 30.5, 1), options=["--pillar-rule-min", "150"]),
     Case("short-pillar-80", SHORT_PILLAR, 50, [51.7, 18.7], {"P1": [16.5, 18.7, 16.5]},
          options=["--pillar-rule-min", "80"]),
     # The room rule. Without it, the corners of the room count as tunnels, which shows

@@ -3,8 +3,10 @@
 
 CXX ?=		c++
 CXXFLAGS ?=	-O3 -Wall -Wextra
-OBJS =		src/main.o src/outline.o src/centerline.o src/svgoutput.o
+SRCS =		src/main.cc src/outline.cc src/centerline.cc src/svgoutput.cc
+OBJS =		$(SRCS:.cc=.o)
 HDRS =		src/outline.hh src/centerline.hh src/svgoutput.hh src/common.hh
+TESTS =		test/run-tests.py
 
 all:	cave-lengther
 
@@ -15,9 +17,13 @@ src/%.o:	src/%.cc $(HDRS)
 	$(CXX) $(CXXFLAGS) -std=c++17 -c $< -o $@
 
 test:	cave-lengther
-	python3 test/run-tests.py
+	python3 $(TESTS)
+
+# Lines of code
+wc:
+	wc -l $(SRCS) $(HDRS) $(TESTS)
 
 clean:
 	rm -f cave-lengther $(OBJS)
 
-.PHONY:	all test clean
+.PHONY:	all test wc clean

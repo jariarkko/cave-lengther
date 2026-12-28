@@ -60,63 +60,65 @@
 <polyline points="49,781 50,781 50,780 " fill="none" stroke="black" stroke-width="1" />
 <polyline points="45,798 45,797 44,797 44,796 43,796 43,795 42,795 41,795 41,794 41,793 42,793 42,792 42,791 43,791 43,790 44,790 44,789 44,788 44,788 43,788 43,787 42,787 42,786 42,785 42,785 41,785 41,784 41,783 41,782 42,782 43,782 43,781 44,781 45,781 46,781 47,781 48,781 48,782 " fill="none" stroke="black" stroke-width="1" />
 <g id="cave-lengther" font-family="Helvetica, Arial, sans-serif">
-<polyline id="P1.1" points="21.0,774.0 25.5,760.3 " fill="none" stroke="#c00000" stroke-linejoin="round" stroke-width="1.4" />
-<polyline id="P1.2" points="25.5,760.3 56.7,729.1 59.8,684.7 " fill="none" stroke="#c00000" stroke-linejoin="round" stroke-width="1.4" />
+<polyline id="P1.1" points="21.0,774.0 25.4,760.2 " fill="none" stroke="#c00000" stroke-linejoin="round" stroke-width="1.4" />
+<polyline id="P1.2" points="25.4,760.2 56.7,729.1 59.8,684.7 " fill="none" stroke="#c00000" stroke-linejoin="round" stroke-width="1.4" />
 <polyline id="P1.3" points="59.8,684.7 95.1,591.0 " fill="none" stroke="#c00000" stroke-linejoin="round" stroke-width="1.4" />
-<polyline id="P1.4" points="95.1,591.0 104.1,552.3 138.7,529.3 " fill="none" stroke="#c00000" stroke-linejoin="round" stroke-width="1.4" />
-<polyline id="P1.5" points="138.7,529.3 142.9,466.6 " fill="none" stroke="#c00000" stroke-linejoin="round" stroke-width="1.4" />
+<polyline id="P1.4" points="95.1,591.0 104.1,552.3 138.8,529.4 " fill="none" stroke="#c00000" stroke-linejoin="round" stroke-width="1.4" />
+<polyline id="P1.5" points="138.8,529.4 142.9,466.6 " fill="none" stroke="#c00000" stroke-linejoin="round" stroke-width="1.4" />
 <polyline id="P1.6" points="142.9,466.6 164.4,425.4 " fill="none" stroke="#c00000" stroke-linejoin="round" stroke-width="1.4" />
-<polyline id="P1.7" points="164.4,425.4 179.5,367.1 220.3,329.1 " fill="none" stroke="#c00000" stroke-linejoin="round" stroke-width="1.4" />
-<polyline id="P1.8" points="220.3,329.1 250.2,235.5 " fill="none" stroke="#c00000" stroke-linejoin="round" stroke-width="1.4" />
-<polyline id="P1.9" points="250.2,235.5 322.3,201.0 340.5,164.2 344.6,123.4 404.7,72.7 421.1,60.2 441.2,55.6 478.3,38.8 518.6,35.2 559.1,26.9 579.0,20.8 595.0,33.0 614.4,37.9 634.9,37.0 648.3,40.7 " fill="none" stroke="#c00000" stroke-linejoin="round" stroke-width="1.4" />
-<polyline id="P2" points="250.2,235.5 249.5,194.2 258.9,154.7 284.0,76.8 288.6,35.1 274.1,21.6 255.7,11.7 " fill="none" stroke="#1546c8" stroke-linejoin="round" stroke-width="1.4" />
-<polyline id="P3" points="59.8,684.7 23.0,718.8 13.0,741.3 25.5,760.3 " fill="none" stroke="#0a7a28" stroke-linejoin="round" stroke-width="1.4" />
-<polyline id="P4" points="138.7,529.3 143.4,550.9 133.0,570.8 121.3,570.2 113.3,577.8 95.1,591.0 " fill="none" stroke="#b35300" stroke-linejoin="round" stroke-width="1.4" />
+<polyline id="P1.7" points="164.4,425.4 179.0,368.3 195.7,346.1 224.7,348.2 " fill="none" stroke="#c00000" stroke-linejoin="round" stroke-width="1.4" />
+<polyline id="P1.8" points="224.7,348.2 232.9,291.9 250.2,235.4 " fill="none" stroke="#c00000" stroke-linejoin="round" stroke-width="1.4" />
+<polyline id="P1.9" points="250.2,235.4 322.4,201.0 340.5,164.2 344.6,123.3 404.7,72.7 421.2,60.1 441.3,55.6 478.3,38.7 518.7,35.1 559.1,26.9 579.1,20.7 595.0,33.1 614.4,37.9 634.9,37.0 648.3,40.7 " fill="none" stroke="#c00000" stroke-linejoin="round" stroke-width="1.4" />
+<polyline id="P2" points="250.2,235.4 249.5,194.1 258.9,154.6 284.0,76.8 288.5,35.0 274.0,21.6 255.7,11.7 " fill="none" stroke="#1546c8" stroke-linejoin="round" stroke-width="1.4" />
+<polyline id="P3" points="59.8,684.7 22.9,718.8 13.0,741.3 25.4,760.2 " fill="none" stroke="#0a7a28" stroke-linejoin="round" stroke-width="1.4" />
+<polyline id="P4" points="138.8,529.4 143.4,551.0 133.2,570.7 121.5,570.2 113.2,577.9 95.1,591.0 " fill="none" stroke="#b35300" stroke-linejoin="round" stroke-width="1.4" />
 <polyline id="P5.1" points="142.9,466.6 179.0,463.6 208.7,443.2 223.6,433.3 227.2,415.7 227.9,381.3 " fill="none" stroke="#7a1fa2" stroke-linejoin="round" stroke-width="1.4" />
-<polyline id="P5.2" points="227.9,381.3 220.3,329.1 " fill="none" stroke="#7a1fa2" stroke-linejoin="round" stroke-width="1.4" />
-<polyline id="P6" points="227.9,381.3 201.7,414.3 184.9,426.0 164.4,425.4 " fill="none" stroke="#007a87" stroke-linejoin="round" stroke-width="1.4" />
+<polyline id="P5.2" points="227.9,381.3 224.7,348.2 " fill="none" stroke="#7a1fa2" stroke-linejoin="round" stroke-width="1.4" />
+<polyline id="P6" points="227.9,381.3 201.6,414.3 184.9,426.0 164.4,425.4 " fill="none" stroke="#007a87" stroke-linejoin="round" stroke-width="1.4" />
 <circle cx="21.0" cy="774.0" r="1.6" fill="#c00000" />
-<circle cx="25.5" cy="760.3" r="1.6" fill="#c00000" />
+<circle cx="25.4" cy="760.2" r="1.6" fill="#c00000" />
 <circle cx="56.7" cy="729.1" r="1.6" fill="#c00000" />
 <circle cx="59.8" cy="684.7" r="1.6" fill="#c00000" />
 <circle cx="95.1" cy="591.0" r="1.6" fill="#c00000" />
 <circle cx="104.1" cy="552.3" r="1.6" fill="#c00000" />
-<circle cx="138.7" cy="529.3" r="1.6" fill="#c00000" />
+<circle cx="138.8" cy="529.4" r="1.6" fill="#c00000" />
 <circle cx="142.9" cy="466.6" r="1.6" fill="#c00000" />
 <circle cx="164.4" cy="425.4" r="1.6" fill="#c00000" />
-<circle cx="179.5" cy="367.1" r="1.6" fill="#c00000" />
-<circle cx="220.3" cy="329.1" r="1.6" fill="#c00000" />
-<circle cx="250.2" cy="235.5" r="1.6" fill="#c00000" />
-<circle cx="322.3" cy="201.0" r="1.6" fill="#c00000" />
+<circle cx="179.0" cy="368.3" r="1.6" fill="#c00000" />
+<circle cx="195.7" cy="346.1" r="1.6" fill="#c00000" />
+<circle cx="224.7" cy="348.2" r="1.6" fill="#c00000" />
+<circle cx="232.9" cy="291.9" r="1.6" fill="#c00000" />
+<circle cx="250.2" cy="235.4" r="1.6" fill="#c00000" />
+<circle cx="322.4" cy="201.0" r="1.6" fill="#c00000" />
 <circle cx="340.5" cy="164.2" r="1.6" fill="#c00000" />
-<circle cx="344.6" cy="123.4" r="1.6" fill="#c00000" />
+<circle cx="344.6" cy="123.3" r="1.6" fill="#c00000" />
 <circle cx="404.7" cy="72.7" r="1.6" fill="#c00000" />
-<circle cx="421.1" cy="60.2" r="1.6" fill="#c00000" />
-<circle cx="441.2" cy="55.6" r="1.6" fill="#c00000" />
-<circle cx="478.3" cy="38.8" r="1.6" fill="#c00000" />
-<circle cx="518.6" cy="35.2" r="1.6" fill="#c00000" />
+<circle cx="421.2" cy="60.1" r="1.6" fill="#c00000" />
+<circle cx="441.3" cy="55.6" r="1.6" fill="#c00000" />
+<circle cx="478.3" cy="38.7" r="1.6" fill="#c00000" />
+<circle cx="518.7" cy="35.1" r="1.6" fill="#c00000" />
 <circle cx="559.1" cy="26.9" r="1.6" fill="#c00000" />
-<circle cx="579.0" cy="20.8" r="1.6" fill="#c00000" />
-<circle cx="595.0" cy="33.0" r="1.6" fill="#c00000" />
+<circle cx="579.1" cy="20.7" r="1.6" fill="#c00000" />
+<circle cx="595.0" cy="33.1" r="1.6" fill="#c00000" />
 <circle cx="614.4" cy="37.9" r="1.6" fill="#c00000" />
 <circle cx="634.9" cy="37.0" r="1.6" fill="#c00000" />
 <circle cx="648.3" cy="40.7" r="1.6" fill="#c00000" />
-<circle cx="250.2" cy="235.5" r="1.6" fill="#1546c8" />
-<circle cx="249.5" cy="194.2" r="1.6" fill="#1546c8" />
-<circle cx="258.9" cy="154.7" r="1.6" fill="#1546c8" />
+<circle cx="250.2" cy="235.4" r="1.6" fill="#1546c8" />
+<circle cx="249.5" cy="194.1" r="1.6" fill="#1546c8" />
+<circle cx="258.9" cy="154.6" r="1.6" fill="#1546c8" />
 <circle cx="284.0" cy="76.8" r="1.6" fill="#1546c8" />
-<circle cx="288.6" cy="35.1" r="1.6" fill="#1546c8" />
-<circle cx="274.1" cy="21.6" r="1.6" fill="#1546c8" />
+<circle cx="288.5" cy="35.0" r="1.6" fill="#1546c8" />
+<circle cx="274.0" cy="21.6" r="1.6" fill="#1546c8" />
 <circle cx="255.7" cy="11.7" r="1.6" fill="#1546c8" />
 <circle cx="59.8" cy="684.7" r="1.6" fill="#0a7a28" />
-<circle cx="23.0" cy="718.8" r="1.6" fill="#0a7a28" />
+<circle cx="22.9" cy="718.8" r="1.6" fill="#0a7a28" />
 <circle cx="13.0" cy="741.3" r="1.6" fill="#0a7a28" />
-<circle cx="25.5" cy="760.3" r="1.6" fill="#0a7a28" />
-<circle cx="138.7" cy="529.3" r="1.6" fill="#b35300" />
-<circle cx="143.4" cy="550.9" r="1.6" fill="#b35300" />
-<circle cx="133.0" cy="570.8" r="1.6" fill="#b35300" />
-<circle cx="121.3" cy="570.2" r="1.6" fill="#b35300" />
-<circle cx="113.3" cy="577.8" r="1.6" fill="#b35300" />
+<circle cx="25.4" cy="760.2" r="1.6" fill="#0a7a28" />
+<circle cx="138.8" cy="529.4" r="1.6" fill="#b35300" />
+<circle cx="143.4" cy="551.0" r="1.6" fill="#b35300" />
+<circle cx="133.2" cy="570.7" r="1.6" fill="#b35300" />
+<circle cx="121.5" cy="570.2" r="1.6" fill="#b35300" />
+<circle cx="113.2" cy="577.9" r="1.6" fill="#b35300" />
 <circle cx="95.1" cy="591.0" r="1.6" fill="#b35300" />
 <circle cx="142.9" cy="466.6" r="1.6" fill="#7a1fa2" />
 <circle cx="179.0" cy="463.6" r="1.6" fill="#7a1fa2" />
@@ -124,50 +126,50 @@
 <circle cx="223.6" cy="433.3" r="1.6" fill="#7a1fa2" />
 <circle cx="227.2" cy="415.7" r="1.6" fill="#7a1fa2" />
 <circle cx="227.9" cy="381.3" r="1.6" fill="#7a1fa2" />
-<circle cx="220.3" cy="329.1" r="1.6" fill="#7a1fa2" />
+<circle cx="224.7" cy="348.2" r="1.6" fill="#7a1fa2" />
 <circle cx="227.9" cy="381.3" r="1.6" fill="#007a87" />
-<circle cx="201.7" cy="414.3" r="1.6" fill="#007a87" />
+<circle cx="201.6" cy="414.3" r="1.6" fill="#007a87" />
 <circle cx="184.9" cy="426.0" r="1.6" fill="#007a87" />
 <circle cx="164.4" cy="425.4" r="1.6" fill="#007a87" />
-<circle cx="25.5" cy="760.3" r="1.6" fill="white" stroke="black" stroke-width="0.6" />
+<circle cx="25.4" cy="760.2" r="1.6" fill="white" stroke="black" stroke-width="0.6" />
 <circle cx="59.8" cy="684.7" r="1.6" fill="white" stroke="black" stroke-width="0.6" />
 <circle cx="95.1" cy="591.0" r="1.6" fill="white" stroke="black" stroke-width="0.6" />
-<circle cx="138.7" cy="529.3" r="1.6" fill="white" stroke="black" stroke-width="0.6" />
+<circle cx="138.8" cy="529.4" r="1.6" fill="white" stroke="black" stroke-width="0.6" />
 <circle cx="142.9" cy="466.6" r="1.6" fill="white" stroke="black" stroke-width="0.6" />
 <circle cx="164.4" cy="425.4" r="1.6" fill="white" stroke="black" stroke-width="0.6" />
-<circle cx="220.3" cy="329.1" r="1.6" fill="white" stroke="black" stroke-width="0.6" />
-<circle cx="250.2" cy="235.5" r="1.6" fill="white" stroke="black" stroke-width="0.6" />
+<circle cx="224.7" cy="348.2" r="1.6" fill="white" stroke="black" stroke-width="0.6" />
+<circle cx="250.2" cy="235.4" r="1.6" fill="white" stroke="black" stroke-width="0.6" />
 <circle cx="227.9" cy="381.3" r="1.6" fill="white" stroke="black" stroke-width="0.6" />
 <circle cx="21.0" cy="774.0" r="2" fill="black" />
-<line x1="45.7" y1="767.3" x2="23.2" y2="767.3" stroke="#c00000" stroke-width="0.4" />
-<text x="45.7" y="770.4" font-size="9.0px" fill="#c00000" stroke="white" stroke-width="2.2" paint-order="stroke">P1.1: 4.3 m</text>
+<line x1="45.6" y1="767.3" x2="23.1" y2="767.3" stroke="#c00000" stroke-width="0.4" />
+<text x="45.6" y="770.4" font-size="9.0px" fill="#c00000" stroke="white" stroke-width="2.2" paint-order="stroke">P1.1: 4.3 m</text>
 <line x1="70.2" y1="729.1" x2="56.7" y2="729.1" stroke="#c00000" stroke-width="0.4" />
 <text x="70.2" y="732.3" font-size="9.0px" fill="#c00000" stroke="white" stroke-width="2.2" paint-order="stroke">P1.2: 26.6 m</text>
 <line x1="63.9" y1="637.9" x2="77.4" y2="637.9" stroke="#c00000" stroke-width="0.4" />
 <text x="3.5" y="641.0" font-size="9.0px" fill="#c00000" stroke="white" stroke-width="2.2" paint-order="stroke">P1.3: 30.0 m</text>
 <line x1="82.1" y1="551.9" x2="104.6" y2="551.9" stroke="#c00000" stroke-width="0.4" />
-<text x="21.7" y="555.1" font-size="9.0px" fill="#c00000" stroke="white" stroke-width="2.2" paint-order="stroke">P1.4: 24.4 m</text>
-<line x1="153.5" y1="509.3" x2="140.0" y2="509.3" stroke="#c00000" stroke-width="0.4" />
-<text x="153.5" y="512.4" font-size="9.0px" fill="#c00000" stroke="white" stroke-width="2.2" paint-order="stroke">P1.5: 18.9 m</text>
-<line x1="149.0" y1="446.1" x2="153.5" y2="446.1" stroke="#c00000" stroke-width="0.4" />
-<text x="88.6" y="449.3" font-size="9.0px" fill="#c00000" stroke="white" stroke-width="2.2" paint-order="stroke">P1.6: 14.0 m</text>
-<line x1="161.4" y1="384.6" x2="174.9" y2="384.6" stroke="#c00000" stroke-width="0.4" />
-<text x="101.0" y="387.7" font-size="9.0px" fill="#c00000" stroke="white" stroke-width="2.2" paint-order="stroke">P1.7: 34.8 m</text>
-<line x1="241.0" y1="278.3" x2="236.5" y2="278.3" stroke="#c00000" stroke-width="0.4" />
-<text x="241.0" y="281.5" font-size="9.0px" fill="#c00000" stroke="white" stroke-width="2.2" paint-order="stroke">P1.8: 29.5 m</text>
-<line x1="398.1" y1="67.5" x2="411.6" y2="67.5" stroke="#c00000" stroke-width="0.4" />
+<text x="21.7" y="555.0" font-size="9.0px" fill="#c00000" stroke="white" stroke-width="2.2" paint-order="stroke">P1.4: 24.4 m</text>
+<line x1="153.6" y1="509.3" x2="140.1" y2="509.3" stroke="#c00000" stroke-width="0.4" />
+<text x="153.6" y="512.5" font-size="9.0px" fill="#c00000" stroke="white" stroke-width="2.2" paint-order="stroke">P1.5: 18.9 m</text>
+<line x1="149.1" y1="446.2" x2="153.6" y2="446.2" stroke="#c00000" stroke-width="0.4" />
+<text x="88.6" y="449.3" font-size="9.0px" fill="#c00000" stroke="white" stroke-width="2.2" paint-order="stroke">P1.6: 13.9 m</text>
+<line x1="164.0" y1="374.4" x2="177.5" y2="374.4" stroke="#c00000" stroke-width="0.4" />
+<text x="103.5" y="377.6" font-size="9.0px" fill="#c00000" stroke="white" stroke-width="2.2" paint-order="stroke">P1.7: 34.7 m</text>
+<line x1="242.3" y1="275.9" x2="237.8" y2="275.9" stroke="#c00000" stroke-width="0.4" />
+<text x="242.3" y="279.1" font-size="9.0px" fill="#c00000" stroke="white" stroke-width="2.2" paint-order="stroke">P1.8: 34.8 m</text>
+<line x1="398.1" y1="67.4" x2="411.6" y2="67.4" stroke="#c00000" stroke-width="0.4" />
 <text x="332.6" y="70.6" font-size="9.0px" fill="#c00000" stroke="white" stroke-width="2.2" paint-order="stroke">P1.9: 150.0 m</text>
-<line x1="272.7" y1="126.1" x2="268.2" y2="126.1" stroke="#1546c8" stroke-width="0.4" />
+<line x1="272.7" y1="126.0" x2="268.2" y2="126.0" stroke="#1546c8" stroke-width="0.4" />
 <text x="272.7" y="129.2" font-size="9.0px" fill="#1546c8" stroke="white" stroke-width="2.2" paint-order="stroke">P2: 73.9 m</text>
-<line x1="54.2" y1="679.6" x2="56.4" y2="687.8" stroke="#0a7a28" stroke-width="0.4" />
-<text x="3.8" y="678.3" font-size="9.0px" fill="#0a7a28" stroke="white" stroke-width="2.2" paint-order="stroke">P3: 29.3 m</text>
-<line x1="146.1" y1="570.7" x2="132.6" y2="570.7" stroke="#b35300" stroke-width="0.4" />
-<text x="146.1" y="573.9" font-size="9.0px" fill="#b35300" stroke="white" stroke-width="2.2" paint-order="stroke">P4: 26.9 m</text>
+<line x1="54.2" y1="679.6" x2="56.3" y2="687.9" stroke="#0a7a28" stroke-width="0.4" />
+<text x="3.8" y="678.3" font-size="9.0px" fill="#0a7a28" stroke="white" stroke-width="2.2" paint-order="stroke">P3: 29.2 m</text>
+<line x1="146.3" y1="570.7" x2="132.8" y2="570.7" stroke="#b35300" stroke-width="0.4" />
+<text x="146.3" y="573.8" font-size="9.0px" fill="#b35300" stroke="white" stroke-width="2.2" paint-order="stroke">P4: 26.9 m</text>
 <line x1="208.3" y1="452.2" x2="207.6" y2="444.0" stroke="#7a1fa2" stroke-width="0.4" />
 <text x="208.3" y="459.8" font-size="9.0px" fill="#7a1fa2" stroke="white" stroke-width="2.2" paint-order="stroke">P5.1: 42.8 m</text>
-<line x1="246.6" y1="355.2" x2="224.1" y2="355.2" stroke="#7a1fa2" stroke-width="0.4" />
-<text x="246.6" y="358.4" font-size="9.0px" fill="#7a1fa2" stroke="white" stroke-width="2.2" paint-order="stroke">P5.2: 15.8 m</text>
-<line x1="190.1" y1="426.8" x2="190.1" y2="422.3" stroke="#007a87" stroke-width="0.4" />
+<line x1="248.8" y1="364.9" x2="226.3" y2="364.9" stroke="#7a1fa2" stroke-width="0.4" />
+<text x="248.8" y="368.1" font-size="9.0px" fill="#7a1fa2" stroke="white" stroke-width="2.2" paint-order="stroke">P5.2: 10.0 m</text>
+<line x1="190.1" y1="426.9" x2="190.1" y2="422.4" stroke="#007a87" stroke-width="0.4" />
 <text x="164.9" y="434.5" font-size="9.0px" fill="#007a87" stroke="white" stroke-width="2.2" paint-order="stroke">P6: 24.9 m</text>
 <g id="summary">
 <text x="43.2" y="856.3" font-size="10.8px" fill="black" font-weight="bold">Passage</text>
@@ -177,8 +179,8 @@
 <line x1="10.8" y1="862.8" x2="399.6" y2="862.8" stroke="black" stroke-width="0.65" />
 <line x1="10.8" y1="871.1" x2="32.4" y2="871.1" stroke="#c00000" stroke-width="3.2" />
 <text x="43.2" y="874.9" font-size="10.8px" fill="#c00000" font-weight="bold">P1</text>
-<text x="151.2" y="874.9" font-size="10.8px" fill="#c00000" font-weight="bold" text-anchor="end">332.4 m</text>
-<text x="216.0" y="874.9" font-size="10.8px" fill="#c00000" text-anchor="end">6.7 m</text>
+<text x="151.2" y="874.9" font-size="10.8px" fill="#c00000" font-weight="bold" text-anchor="end">337.7 m</text>
+<text x="216.0" y="874.9" font-size="10.8px" fill="#c00000" text-anchor="end">6.4 m</text>
 <text x="237.6" y="874.9" font-size="10.8px" fill="#c00000">main passage</text>
 <text x="54.0" y="891.1" font-size="10.8px" fill="#c00000">P1.1</text>
 <text x="151.2" y="891.1" font-size="10.8px" fill="#c00000" text-anchor="end">4.3 m</text>
@@ -191,11 +193,11 @@
 <text x="54.0" y="955.9" font-size="10.8px" fill="#c00000">P1.5</text>
 <text x="151.2" y="955.9" font-size="10.8px" fill="#c00000" text-anchor="end">18.9 m</text>
 <text x="54.0" y="972.1" font-size="10.8px" fill="#c00000">P1.6</text>
-<text x="151.2" y="972.1" font-size="10.8px" fill="#c00000" text-anchor="end">14.0 m</text>
+<text x="151.2" y="972.1" font-size="10.8px" fill="#c00000" text-anchor="end">13.9 m</text>
 <text x="54.0" y="988.3" font-size="10.8px" fill="#c00000">P1.7</text>
-<text x="151.2" y="988.3" font-size="10.8px" fill="#c00000" text-anchor="end">34.8 m</text>
+<text x="151.2" y="988.3" font-size="10.8px" fill="#c00000" text-anchor="end">34.7 m</text>
 <text x="54.0" y="1004.5" font-size="10.8px" fill="#c00000">P1.8</text>
-<text x="151.2" y="1004.5" font-size="10.8px" fill="#c00000" text-anchor="end">29.5 m</text>
+<text x="151.2" y="1004.5" font-size="10.8px" fill="#c00000" text-anchor="end">34.8 m</text>
 <text x="54.0" y="1020.7" font-size="10.8px" fill="#c00000">P1.9</text>
 <text x="151.2" y="1020.7" font-size="10.8px" fill="#c00000" text-anchor="end">150.0 m</text>
 <line x1="10.8" y1="1035.6" x2="32.4" y2="1035.6" stroke="#1546c8" stroke-width="3.2" />
@@ -205,7 +207,7 @@
 <text x="237.6" y="1039.4" font-size="10.8px" fill="#1546c8">from P1</text>
 <line x1="10.8" y1="1054.2" x2="32.4" y2="1054.2" stroke="#0a7a28" stroke-width="3.2" />
 <text x="43.2" y="1058.0" font-size="10.8px" fill="#0a7a28" font-weight="bold">P3</text>
-<text x="151.2" y="1058.0" font-size="10.8px" fill="#0a7a28" font-weight="bold" text-anchor="end">29.3 m</text>
+<text x="151.2" y="1058.0" font-size="10.8px" fill="#0a7a28" font-weight="bold" text-anchor="end">29.2 m</text>
 <text x="216.0" y="1058.0" font-size="10.8px" fill="#0a7a28" text-anchor="end">4.3 m</text>
 <text x="237.6" y="1058.0" font-size="10.8px" fill="#0a7a28">from P1, loops back to it</text>
 <line x1="10.8" y1="1072.8" x2="32.4" y2="1072.8" stroke="#b35300" stroke-width="3.2" />
@@ -215,13 +217,13 @@
 <text x="237.6" y="1076.6" font-size="10.8px" fill="#b35300">from P1, loops back to it</text>
 <line x1="10.8" y1="1091.5" x2="32.4" y2="1091.5" stroke="#7a1fa2" stroke-width="3.2" />
 <text x="43.2" y="1095.3" font-size="10.8px" fill="#7a1fa2" font-weight="bold">P5</text>
-<text x="151.2" y="1095.3" font-size="10.8px" fill="#7a1fa2" font-weight="bold" text-anchor="end">58.6 m</text>
-<text x="216.0" y="1095.3" font-size="10.8px" fill="#7a1fa2" text-anchor="end">3.9 m</text>
+<text x="151.2" y="1095.3" font-size="10.8px" fill="#7a1fa2" font-weight="bold" text-anchor="end">52.7 m</text>
+<text x="216.0" y="1095.3" font-size="10.8px" fill="#7a1fa2" text-anchor="end">3.6 m</text>
 <text x="237.6" y="1095.3" font-size="10.8px" fill="#7a1fa2">from P1, loops back to it</text>
 <text x="54.0" y="1111.5" font-size="10.8px" fill="#7a1fa2">P5.1</text>
 <text x="151.2" y="1111.5" font-size="10.8px" fill="#7a1fa2" text-anchor="end">42.8 m</text>
 <text x="54.0" y="1127.7" font-size="10.8px" fill="#7a1fa2">P5.2</text>
-<text x="151.2" y="1127.7" font-size="10.8px" fill="#7a1fa2" text-anchor="end">15.8 m</text>
+<text x="151.2" y="1127.7" font-size="10.8px" fill="#7a1fa2" text-anchor="end">10.0 m</text>
 <line x1="10.8" y1="1142.5" x2="32.4" y2="1142.5" stroke="#007a87" stroke-width="3.2" />
 <text x="43.2" y="1146.3" font-size="10.8px" fill="#007a87" font-weight="bold">P6</text>
 <text x="151.2" y="1146.3" font-size="10.8px" fill="#007a87" font-weight="bold" text-anchor="end">24.9 m</text>
@@ -229,8 +231,8 @@
 <text x="237.6" y="1146.3" font-size="10.8px" fill="#007a87">from P5, loops to P1</text>
 <line x1="10.8" y1="1152.8" x2="399.6" y2="1152.8" stroke="black" stroke-width="0.65" />
 <text x="43.2" y="1167.3" font-size="10.8px" fill="black" font-weight="bold">Total</text>
-<text x="151.2" y="1167.3" font-size="10.8px" fill="black" font-weight="bold" text-anchor="end">546.0 m</text>
+<text x="151.2" y="1167.3" font-size="10.8px" fill="black" font-weight="bold" text-anchor="end">545.4 m</text>
 <text x="237.6" y="1167.3" font-size="10.8px" fill="black">6 passages, station legs</text>
 </g>
 </g>
-<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpjM2U3ODhjNy0xZjUzLTQ0NzktOTY1MC02NGMyM2Q3NGMyNTkAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaPq9mOmQqk2nvKHfslkct6sAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDowZGNlNTU0YS01ZTdjLTQ2ZjYtODBmNC0yOTY0NmE5MTI0MWJscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNos0/YX4D8DQn7GztwLFaVZAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgg7OJ3DvVmheK48L2qhn1zZ6Bh28rvF/RvBIkH5BxIJqqkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaPYt0igkg43/26tdbf83NnsAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYICRRl03f/LHujyb03wewM7jeH0E304Dmtx0Rjj+qsUaDZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GeH6Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmMzZTc4OGM3LTFmNTMtNDQ3OS05NjUwLTY0YzIzZDc0YzI1OS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmIwM2I4NTIyLTU0NzgtNGFiMi05ZTY2LTJiNTY0NjI4NGVkOXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDs4ncO9WaF4rjwvaqGfXNnoGHbyu8X9G8EiQfkHEgmqqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggc6eddI9bFMzo/wYWRFT82Z4YBBxhM3D4XXKdl48im6OiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggh5KgNCfczMZjK4en0mgjGiLo6mjaYAtzcuNhs6VcfHF0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQMiIDwCLytYuWKcmw1TDUNAaAWxXmnLDLVSvUZH206ugh5o2xjG8/ybtUoZQ6tg4OEIT26YPsVUyZBK06Ly0pZ4=</c2pa:manifest></metadata></svg>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo0N2ViZjdiZi03YTViLTQ5YTgtYmI1My03NDEwMTRjYzIxZmIAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaNNrN6a530nZFYRHbEGFwU4AAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDphYzBhNWRmZC0wNjFhLTQ4ZDAtOTVjOC1mMWU2YTgwNTI0ZGJscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoPhWQZQFVoTgdFExWKHxh1wAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgg/msOq/P/LG+NHxX8ZDKRZElFQu2yIaLYEjS+Dx2EC7akZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaNSMOzGrtSVPNabi5tcdQfgAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIFz2LZIbFYbeLBlAppGp7fTESMo0xEpNUpTI85DP3uLjZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GeKCZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjQ3ZWJmN2JmLTdhNWItNDlhOC1iYjUzLTc0MTAxNGNjMjFmYi9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjcyOWJiYjRkLTkwZTgtNDRhMC1hZmI1LWUyZTYyOWQxNGQxMXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCD+aw6r8/8sb40fFfxkMpFkSUVC7bIhotgSNL4PHYQLtqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg6NdgnYFqVYDn1aVEX0IO3gag/FWcd1Mr8VRhez2bgyqiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggkHbtkSLNnPbxdNxAYOaWzaFCgUvZE7wUWEJ946mdMVd0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQOX3av4c8Y1BG83g85zFKkVEPGSwB3HHU/F+5Phwuf7romOVwPvSbfyUdiqdyMX4H7nv/fNx64E4SdMsD6euRwI=</c2pa:manifest></metadata></svg>

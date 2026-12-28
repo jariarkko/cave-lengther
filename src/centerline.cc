@@ -28,6 +28,7 @@ struct Edge {
   int a, b;                      // nodes at the ends
   std::vector<int> cells;        // cells between the nodes, from a to b
   double length;                 // in cells
+  double effort;                 // length divided by average width
   bool used = false;
 };
 
@@ -49,6 +50,8 @@ private:
   std::vector<float> clearance;  // distance to the nearest wall, in cells
   std::vector<uint8_t> line;     // center line cells
   std::vector<uint8_t> anchor;   // center line ends, never peeled away
+  std::vector<uint8_t> withPillars;  // the cave before taking away the pillars that do not separate
+  std::vector<int> tips;         // the far ends of the tunnels, in the order they were found
   int start = 0;
   int d8[8];                     // neighbours in circular order, starting from the right
 
@@ -79,6 +82,7 @@ private:
   void applyPillarRule(Survey& survey);
   bool isRoom(std::vector<float>& away, int tip) const;
   void addBranches(Survey& survey);
+  void goAroundPillars();
   std::vector<int> pathToLine(int from) const;
   void tidyEnd(std::vector<int>& path) const;
   double widthAlong(const std::vector<int>& path, double skipStart, double skipEnd) const;
@@ -320,6 +324,7 @@ void Finder::findLoops() {
 // than the combined width of the passages. Other pillars are treated as if they were not
 // there. That makes the passages around them wider, so the rest are then judged again.
 void Finder::applyPillarRule(Survey& survey) {
+  withPillars = cave;
   while (true) {
     findLoops();
     if (parameters.pillarRule <= 0) return;
@@ -577,6 +582,7 @@ void Finder::addBranches(Survey& survey) {
       survey.ignoredRooms++;
     }
     if (best < 0 || (first ? away[best] <= 0 : bestMargin < 0)) break;
+    tips.push_back(best);
     std::vector<int> path = pathToLine(best);
     double skip = first ? 0 : clearance[path.back()];
     tidyEnd(path);
@@ -586,6 +592,110 @@ void Finder::addBranches(Survey& survey) {
     cells = path;
     if (first) widths[0] = widths[1];
     first = false;
+  }
+}
+
+// The tunnels are now known, but where a pillar does not separate two passages, the line may
+// go over it. Draws the lines again with all pillars in place, past each such pillar on one
+// side only. The side that is longer or narrower is the one left out.
+void Finder::goAroundPillars() {
+  std::vector<uint8_t> ignored(cave.size());
+  bool any = false;
+  for (size_t i = 0; i < cave.size(); i++) any |= ignored[i] = cave[i] && !withPillars[i];
+  if (!any) return;
+  cave = withPillars;
+  computeClearance();
+  findLoops();
+
+  // The lines divide the picture into areas, each with one pillar, except the outside
+  std::vector<int> area(line.size(), -1);
+  std::vector<bool> open;                          // the pillar in the area does not separate
+  std::vector<int> stack;
+  for (size_t i = 0; i < line.size(); i++) {
+    if (line[i] || area[i] >= 0) continue;
+    int id = (int)open.size();
+    open.push_back(false);
+    area[i] = id;
+    stack.push_back((int)i);
+    while (!stack.empty()) {
+      int c = stack.back();
+      stack.pop_back();
+      if (ignored[c]) open[id] = true;
+      int x = c % w, y = c / w;
+      int beside[4] = { x + 1 < w ? c + 1 : c, x > 0 ? c - 1 : c, y + 1 < h ? c + w : c, y > 0 ? c - w : c };
+      for (int j : beside) if (!line[j] && area[j] < 0) { area[j] = id; stack.push_back(j); }
+    }
+  }
+
+  // The parts of the lines between two areas and two crossings, and how hard it is to go through each. The
+  // measure is the same as when looking for a way in pathToLine.
+  struct Part { int a, b; std::vector<int> cells; double cost; };
+  std::vector<Part> parts;
+  std::map<int, std::pair<int, int>> between;
+  for (size_t i = 0; i < line.size(); i++) {
+    if (!line[i] || anchor[i]) continue;
+    int low = -1, high = -1, others = 0, neighbours = 0;
+    for (int d : d8) {
+      int a = area[i + d];
+      neighbours += line[i + d];
+      if (a < 0 || a == low || a == high) continue;
+      if (low < 0) low = a;
+      else if (high < 0) high = a;
+      else others++;
+    }
+    if (high >= 0 && !others && neighbours == 2) between[(int)i] = { std::min(low, high), std::max(low, high) };
+  }
+  std::map<int, bool> seen;
+  for (const auto& [cellNumber, sides] : between) {
+    if (seen.count(cellNumber)) continue;
+    Part part { sides.first, sides.second, {cellNumber}, 0 };
+    seen[cellNumber] = true;
+    for (size_t k = 0; k < part.cells.size(); k++) {
+      int c = part.cells[k];
+      double r = std::max(0.5f, clearance[c]);
+      part.cost += 1 / (r * r);
+      for (int d : d8) {
+        auto it = between.find(c + d);
+        if (it != between.end() && it->second == sides && !seen.count(c + d)) {
+          seen[c + d] = true;
+          part.cells.push_back(c + d);
+        }
+      }
+    }
+    parts.push_back(part);
+  }
+
+  // Cutting a line joins the areas on its two sides. Continue until every pillar that does not
+  // separate is joined to a separating one or to the outside, but never join two of those.
+  std::sort(parts.begin(), parts.end(), [](const Part& p, const Part& q) { return p.cost > q.cost; });
+  std::vector<int> joined(open.size());
+  for (size_t a = 0; a < joined.size(); a++) joined[a] = (int)a;
+  auto root = [&](int a) {
+    while (joined[a] != a) a = joined[a];
+    return a;
+  };
+  for (const Part& p : parts) {
+    int a = root(p.a), b = root(p.b);
+    if (a == b || (!open[a] && !open[b])) continue;
+    if (open[a]) joined[a] = b;
+    else joined[b] = a;
+    for (int c : p.cells) line[c] = 0;
+  }
+  peel();                                          // the loose ends of what was cut
+
+  for (int tip : tips) {
+    // If the end was on a pillar, take the nearest place in the cave
+    std::vector<int> near { tip };
+    std::map<int, bool> tried { {tip, true} };
+    for (size_t k = 0; !cave[tip] && k < near.size(); k++) {
+      tip = near[k];
+      for (int d : d8) if (!tried.count(tip + d)) { tried[tip + d] = true; near.push_back(tip + d); }
+    }
+    if (line[tip] || besideLine(tip)) continue;
+    std::vector<int> path = pathToLine(tip);
+    tidyEnd(path);
+    anchor[path.front()] = 1;
+    for (int i : path) line[i] = 1;
   }
 }
 
@@ -645,6 +755,7 @@ void Finder::makeNetwork() {
       if (e.b < 0) continue;
       e.length = distance(nodes[e.a], position(e.cells.front())) + distance(nodes[e.b], position(e.cells.back()));
       for (size_t k = 1; k < e.cells.size(); k++) e.length += distance(position(e.cells[k-1]), position(e.cells[k]));
+      e.effort = e.length * cell / std::max(widthAlong(e.cells, 0, 0), cell);
       int number = (int)edges.size();
       nodeEdges[e.a].push_back(number);
       if (e.b != e.a) nodeEdges[e.b].push_back(number);
@@ -653,8 +764,9 @@ void Finder::makeNetwork() {
   }
 }
 
-// Even spacing, then Gaussian smoothing that keeps both ends in place
-std::vector<Point> smooth(const std::vector<Point>& in, double sigma) {
+// Even spacing, then Gaussian smoothing that keeps both ends in place. Where the smoothed
+// line would not be inside the cave, it is smoothed less.
+std::vector<Point> smooth(const std::vector<Point>& in, double sigma, const std::function<bool(const Point&)>& inside) {
   std::vector<Point> even { in.front() };
   double carry = 0;
   for (size_t i = 1; i < in.size(); i++) {
@@ -668,10 +780,13 @@ std::vector<Point> smooth(const std::vector<Point>& in, double sigma) {
   if (carry > 1e-6 || even.size() == 1) even.push_back(in.back());
   else even.back() = in.back();
   int n = (int)even.size();
-  int reach = std::min((int)std::ceil(3 * sigma), n - 1);
+  std::vector<double> sigmas(n, sigma);
   std::vector<Point> out(n);
-  for (int i = 0; i < n; i++) {
+  auto smoothAt = [&](int i) {
     double sum = 0;
+    double sigma = sigmas[i];
+    int reach = std::min((int)std::ceil(3 * sigma), n - 1);
+    out[i] = {};
     for (int k = -reach; k <= reach; k++) {
       int j = i + k;
       Point p;
@@ -682,6 +797,16 @@ std::vector<Point> smooth(const std::vector<Point>& in, double sigma) {
       out[i].x += weight * p.x; out[i].y += weight * p.y; sum += weight;
     }
     out[i].x /= sum; out[i].y /= sum;
+  };
+  for (int i = 0; i < n; i++) smoothAt(i);
+  for (int round = 0; round < 8; round++) {
+    std::vector<double> less = sigmas;
+    for (int i = 1; i + 1 < n; i++) if (!inside(out[i]) && inside(even[i])) less[i] = std::max(sigmas[i] / 2, 0.3);
+    if (less == sigmas) break;
+    // Change the amount of smoothing gradually along the line
+    for (int i = 1; i < n; i++) less[i] = std::min(less[i], less[i-1] + 0.3);
+    for (int i = n - 2; i >= 0; i--) less[i] = std::min(less[i], less[i+1] + 0.3);
+    for (int i = 0; i < n; i++) if (less[i] != sigmas[i]) { sigmas[i] = less[i]; smoothAt(i); }
   }
   return out;
 }
@@ -693,24 +818,26 @@ void Finder::splitIntoPassages(Survey& survey) {
   walked[0] = true;
   ownerOf[0] = 1;
 
-  // Shortest ways over unused edges from the given nodes
+  // Best ways over unused edges from the given nodes, short and wide. Gives their lengths.
   auto explore = [&](const std::vector<int>& from, std::vector<double>& reach, std::vector<Step>& via) {
     reach.assign(nodes.size(), infinity);
+    std::vector<double> effort(nodes.size(), infinity);
     via.assign(nodes.size(), {-1, true});
     std::priority_queue<std::pair<double, int>, std::vector<std::pair<double, int>>, std::greater<>> queue;
-    for (int n : from) { reach[n] = 0; queue.push({0, n}); }
+    for (int n : from) { reach[n] = effort[n] = 0; queue.push({0, n}); }
     while (!queue.empty()) {
       auto [r, n] = queue.top();
       queue.pop();
-      if (r > reach[n]) continue;
+      if (r > effort[n]) continue;
       for (int k : nodeEdges[n]) {
         const Edge& e = edges[k];
         if (e.used) continue;
         int other = e.a == n ? e.b : e.a;
-        if (r + e.length < reach[other]) {
-          reach[other] = r + e.length;
+        if (r + e.effort < effort[other]) {
+          effort[other] = r + e.effort;
+          reach[other] = reach[n] + e.length;
           via[other] = {k, e.a == n};
-          queue.push({reach[other], other});
+          queue.push({effort[other], other});
         }
       }
     }
@@ -756,7 +883,9 @@ void Finder::splitIntoPassages(Survey& survey) {
     std::vector<Point> points { nearest(t.parent, nodes[from]) };
     for (int c : cells) points.push_back(position(c));
     points.push_back(loop ? nearest(t.joins, nodes[to]) : nodes[to]);
-    points = smooth(points, std::max(0.25 * t.width / cell, 2.0));
+    points = smooth(points, std::max(0.25 * t.width / cell, 2.0), [&](const Point& p) {
+      return cave[(size_t)std::lround(p.y) * w + std::lround(p.x)] != 0;
+    });
     t.length = lengthOf(points) * cell;
     lines.push_back(points);
     for (const Point& p : points) t.line.push_back(outline.toSvg(toPixel(p)));
@@ -995,6 +1124,7 @@ Survey Finder::run(const Point& entranceSvg, const Point& direction) {
   removeNarrowParts(survey);
   applyPillarRule(survey);
   addBranches(survey);
+  if (!parameters.crossPillars) goAroundPillars();
   peel();
   makeNetwork();
   splitIntoPassages(survey);

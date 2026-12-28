@@ -7,23 +7,110 @@
 
 The input file for an example is in Lava-Beds-Valentine-3D-STL.stl and the example 2D outline is in Lava-Beds-Valentine-map-plain.svg. You may read these files but under no circumstance modify them. Once you have an input cave outline as an SVG and an entrance coordinate and direction (for the example cave these are x=21 Y=774 and the cave to be looked at is up from that coordinate, you should determine the length of the cave. You do this by finding the cave tunnels by identifying the two borders of the tunnel, starting from the given coordinate. The cave may branch, in which case you should recursively continue to look at the branches. The cave may have loops, which you should detect. The cave tunnels may widen or get narrower. Take constants such as MINTUNNELLEN=2m and MINNEWTUNNEL=100% that determine if a widening in a tunnel should be considered as a new tunnel (must be at least MINTUNNELLEN beyond average tunnel width and the widening must be at least MINNEWTUNNEL % wider than the average tunnel width). Walk through the tunnels by finding the middle point of the tunnel and keeping drawing a red line in the middle of all tunnels in a new output svg, based on the input svg. Mark in the figure the length of each such tunnel in meters (one decimal accuracy). And remember them. Then where you detect a branch, the new tunnel begins and gets its own red line from the center line of the branching tunneling, and runs until the end of the tunnel. Write a README.md that describes what the tool does, alongside the algorithm that it uses. Run the tool on the example data I gave you and show me the result. Oh, and the result should sum up the tunnel lengths across the cave.
 
+Understood. The tool will go in cave-lengther, and everything else in that folder stays read-only. You'll get a request to connect your Mac, which I need for writing there and reading your example files.
+
+Your Mac's connection request for the cave length tool is waiting in the thread, and it needs your Allow there. It covers writing to cave-lengther only, so if that folder doesn't exist yet, please create it empty first. A separate request to read the Valentine files will follow.
+
+Your Mac is connected. One more permission prompt is waiting in the thread, asking for access to another folder, most likely the one with your Valentine example files. The cave length tool needs your Allow or Deny there to continue.
+
+The Valentine cave measures 586.2 m in total across 7 tunnels, and the main tunnel is 345.2 m. The map with the red center lines is attached, and the tool, README and results are in your cave-lengther folder.
+
+To finish the setup: I couldn't write the Makefile to your Mac, so please save the attached one into that folder. I built and ran the tool on Linux only, so the Mac build is untested, and so are GB-size models.
+To check: Do the tunnels on the map match how you would count them? Wikipedia gives 498 m for this cave. My total counts both sides of large pillars, and those loops add up to 164 m.
+
+
 2/ Great! Let's make some extensions. First, lets pick different colors (two reds, two blues, two greens, etc.) for the different length lines. Then, perhaps it would be useful to segment each length path upon a branching point, so the main artery breaks up at the branching point in a segment, and the new tunnel starting from that.is of course a different length path. But even if we have different segments in a long path (such as the main artery in the example), keep the length path still together just broken up in different segments. And name each length path as P1, etc. (P for passage), and if there are segments in a length path, then those are P1S1 etc. And can we extend the output svg at the bottom to place the summary table there, tabulating the segments, total length paths, and the summary total. Make the table use the same colors as in the lines and numbers in the graphic.
+
+I'll add the line colors, the P1 and P1S1 naming with segments split at branches, and a matching color summary table at the bottom of the SVG. Then I'll rerun the Valentine example.
+
+The Valentine map now has colored passages, named segments and a summary table in matching colors at the bottom. The total is still 586.2 m in 7 passages. The main one, P1, splits into P1S1 to P1S10, and P5 into three segments.
+
+All segments of a passage share its color. The CSV columns have changed to use the new names. The new version is in your cave-lengther folder, so run make there to rebuild.
+
 
 3/ Also, can you make a artificial example with straight lines so we can test that the tool returns the right values. Say, a rectangular tunnel 50m long and 5 meters wide, with one side tunnel 10 meters before the end that is 2 meters wide and 10 meters long beyond the border of the main tunnel? Then add that as a test case and with checks that the results are correct. Maybe it would be useful if the test can read the summary length output by the run and verify it. Secondly, can you implement a new constant MINTUNNELWIDTH, and set if to say 0.4m such that if the tunnel gets less wide than that then we stop counting the length. This appeared in the 77m long length path example for instance, it went to a very narrow crack in the end of that path, unnecessarily.
 
+I'll add the straight-line cave as a test that checks the summary lengths, and a MINTUNNELWIDTH of 0.4 m that stops the count in narrow cracks. Side tunnels are measured from the main tunnel's center line, so the test should expect 50 m + 12.5 m = 62.5 m.
+
+Both changes are in your cave-lengther folder. Run make and then make test there, because the tests have only run on Linux so far, where they all pass.
+
+Straight-line test: the tool measures 62.3 m where 62.5 m is exact. The test reads the summary and allows a 0.3 m difference. It also exposed a bug, now fixed, where the main passage turned into the side tunnel.
+MINTUNNELWIDTH (0.4 m): in Valentine, P2 now stops before the crack, at 75.7 m instead of 77.0 m. The cave total is now 584.8 m. The map's resolution is about 0.3 m, so widths close to the limit are approximate.
+
+
 4/ Can you do some research on how cave lengths are generally determined. Is there an agreed algorithm? Or are cave lengths from measurement station to next station lengths summed up? Or something else? Are there published articles about cave length determination?
+
+I'll look into how cave lengths are usually measured and what's been published on it, and bring back a summary.
+
+There's no single agreed algorithm. Standard practice is summing the station-to-station survey legs that represent passage, slope included, and leaving out wall shots and duplicate legs. Which small side passages to survey is left to judgement.
+
+The best published source is Chabert & Watson 1981, whose recommendation is close to what our tool does: measure each passage along its axis until it meets another passage's axis, and don't add room widths. They also cite Choppy's pillar rule: a pillar separates two passages only if its largest dimension exceeds their combined width. Racine et al. 2025 sum automatic center lines from laser scans, so there is precedent for our approach.
+
+Our Valentine total differs from the official 498 m mainly by the loops around pillars, which add 164 m, and not by slope, since we measure horizontally. Adding Choppy's pillar rule as an option would be a natural next step. The full write-up with the other articles is in the thread.
+
 
 5/ Thanks. Let's rename PnSm to Pn.m for brevity. Also, let's implement Choppy's pillar rule (can be turned off with --pillar-rule-min or similar argument that adjusts the setting). Can you also investigate why if I was using the example with a 0.3 input image and --step 0.3 option, I got a different outcome of the pillar routing than when I used a 0.07 input image and --step value? Finally, can you implement the Chabert and Watson model of not counting the room widths? Again, have an argument to control to turn this of if needed, and please update the readme with regards to options and the algorithm we use. Please also update the readme with the references you found above. Thanks.
 
+I'll do all four: the Pn.m names, Choppy's pillar rule and the Chabert & Watson room-width rule as switchable options, the 0.07 versus 0.3 resolution difference, and the README update with the references.
+
+
 6/ Also, could we implement an optional (not default) mode where if turned on, it places stations every 50 meters and then just does a straight line between them as the drawing of the length line and calculation of the lengths. And if the straight line intersects with the sides of the cave, then split the 50 meter in half, and see if that works, if not, split again, etc. This will result in a more jagged line in most natural caves unless they are very straight. But maybe more like what an actual station-to-station measurement would use as the length.
+
+I'll add the station mode as an option too, with 50 m straight legs that halve until they clear the walls.
+
 
 7/ Add add a software line count 'wc' option to the Makefile as well.
 
+All of it is done. Valentine now measures 563.3 m in 6 passages with the pillar rule on, and 546.2 m in the new station mode. The new files are on your Mac except the Makefile, so please save the attached one over the old one and run make.
+
+Segments are now named P1.1, P1.2 and so on.
+--pillar-rule-min (default 100%, 0 turns it off) makes the two small Valentine pillars no longer split the passage.
+--room-rule-min counts a side pocket only when it's at least as deep as it is wide. It doesn't change Valentine. This is an approximation of Chabert & Watson, who decide by how the cave formed.
+--stations 50 is off by default and always puts a station at each branching point.
+make wc counts lines, and the README covers the options, algorithm and references.
+
+I could not reproduce the 0.3 versus 0.07 routing difference. Both images give the same passages when --step matches the image and the entrance is rescaled, so 21 774 becomes 88 3309 in the 0.07 image. The tool now prints the outline size and stops if the entrance is over 20 m from the cave. If you still see a difference, send me the two commands you used.
+
+
 8/ I'm running this command: ../3D-Map-Generation/cave-lengther/cave-lengther --entrance 88 3309 up --step 0.07 --pillar-rule-min 0 Lava-Beds-Valentine-map-plain.svg Lava-Beds-Valentine-map-plain-lengths.svg in this directory (you can read the files): /Users/jariarkko/Priv/Caving/Kalifornian-Luolat Why does P2 branch off from P1 and go over a small pillar at coordinates X=1058 Y=983 ? This shouldn't happen with --pillar-rule-min 0, right?
+
+I'll look at that run and the pillar at 1058, 983. You're right that with the rule off, a small pillar shouldn't split a passage, so I'll find out why P2 branches there.
+
 
 9/ No, the issue is not that the P2 branches. Clearly there's a branch to the main left artery. But, why does the P2 branch run over the pillar?
 
+Got it, the question is why the line crosses the pillar instead of going around it. I'm checking that.
+
+Found it. A separate noise filter, --minpillar, removes rock islands under 1 m² before any lines are drawn, and that pillar is just under 1 m². --pillar-rule-min 0 doesn't turn that filter off. I'm changing it so it does. Until then, adding --minpillar 0 to your command keeps the pillar.
+
+This also explains the 0.3 versus 0.07 difference: the pillar exists only in the 0.07 image.
+
+Fixed. With your command, P2 now goes around the pillar, and no line crosses a pillar anywhere on the map. Run make and the same command again. Your result becomes 595.7 m, since with the pillar rule off the other side of that pillar now counts too, as an 11.1 m loop.
+
+Keep --minpillar at its new default of 0.1 m², and ignore my earlier --minpillar 0 tip, which lets in single-pixel specks. With the pillar rule on, a line can still cross a small pillar on purpose, since the rule treats it as not separating passages.
+
+
 10/ Wondering if I should just turn minpillar off, rather than code doing it automatically. Note that cave-outliner already does "dust filtering", i.e., removes small things. But if there's a. pillar after cave-outliner, it really exists.
 
+Agreed. If cave-outliner already filtered the dust, a pillar that survived is real, so I'll make no removal the default and handle the single-pixel loop issue without erasing anything.
+
+
 11/ Make minpillar be off by default. People can add it if they need.
+
+Done. --minpillar is now off by default and stays available as an option. Run make to get it.
+
+The specks turned out to be a bug of mine, not noise: they were tips of the same pillar touching it only at a pixel corner, which my code split into separate pillars while cave-outliner counts them as one. That's fixed, so the odd loop is gone without filtering anything. Your command now gives 595.8 m, and the defaults stay at about 563 m on both images.
+
+
+12/ Do we understand why the NPS published cave length is only 498 meters (1635 feet)? See https://www.nps.gov/places/valentine-cave.htm Is there some setting of our options where we get near that number? Or is it possible that there's drift or inaccuracy in my cave 3D model (it is scanned by me with an iPhone, also joined manually in Blender from multiple parts).
+
+Your model's scale looks right, so the difference is most likely in how the side passages around pillars were counted, though that's my guess since the USGS bulletin doesn't say how they counted.
+
+--pillar-rule-min 200 gives 501.7 m. The two pillars near the entrance then no longer split the tube, which matches how the bulletin describes that part as a widening rather than separate tubes.
+Scale checks: all nine scans sit in the joined model at their original size within 0.2%. USGS's 950 ft to the blockage matches the straight-line distance in your model exactly, and the fork at about 600 ft also fits. The only mismatch is the first two pillars, which USGS gives as about 60 ft and your model as 45 ft. A 13% stretch would be needed to explain the gap, and nothing points to that.
+
+If you can add the USGS cave map (map 8 on plate 3 of Bulletin 1673) here as an image or PDF, I can lay it over your outline, since those sites are blocked for me.
+
+
+13/ One more thing. Let's make a change so that e.g. in the --pillar-rule-min 200 case our length routes do not cross pillars, such as the big pillar at the beginning of the cave. I think we have go around it. Let's make it a default, but possible to avoid it with an option.
 

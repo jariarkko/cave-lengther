@@ -42,6 +42,8 @@ const char* usage =
   "  --pillar-rule-min n    PILLARRULEMIN, percent (default 100). A pillar separates two\n"
   "                         passages if its largest dimension is greater than this much\n"
   "                         of their combined width. 0 turns the rule off\n"
+  "  --cross-pillars        Let the lines go over pillars that do not separate passages.\n"
+  "                         By default they go past them on one side\n"
   "  --room-rule-min n      ROOMRULEMIN, percent (default 100). A pocket is a passage and\n"
   "                         not the width of a room if its depth is at least this much of\n"
   "                         its width. 0 turns the rule off\n"
@@ -121,6 +123,7 @@ Options parseOptions(int argc, char** argv) {
     else if (a == "--minnewtunnel") o.parameters.minNewTunnel = notNegative();
     else if (a == "--mintunnelwidth") o.parameters.minTunnelWidth = notNegative();
     else if (a == "--pillar-rule-min") o.parameters.pillarRule = notNegative();
+    else if (a == "--cross-pillars") o.parameters.crossPillars = true;
     else if (a == "--room-rule-min") o.parameters.roomRule = notNegative();
     else if (a == "--stations") o.parameters.stationDistance = notNegative();
     else if (a == "--minpillar") o.parameters.minPillar = notNegative();

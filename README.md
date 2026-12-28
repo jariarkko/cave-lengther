@@ -59,6 +59,7 @@ clockwise from up.
 | `--minnewtunnel n` | MINNEWTUNNEL in percent, see below | 100 |
 | `--mintunnelwidth n` | MINTUNNELWIDTH in meters, see below. 0 means no limit | 0.4 |
 | `--pillar-rule-min n` | PILLARRULEMIN in percent, see below. 0 turns the pillar rule off | 100 |
+| `--cross-pillars` | Let the lines go over pillars that do not separate passages, instead of past them | off |
 | `--room-rule-min n` | ROOMRULEMIN in percent, see below. 0 turns the room rule off | 100 |
 | `--stations n` | STATIONDISTANCE in meters, for example 50. Measures straight legs between stations, see below. 0 turns the station mode off | 0 |
 | `--minpillar n` | Pillars smaller than this many m² are ignored, and lines may go over them. By default all count as rock, since cave-outliner has already removed small holes (`--holethreshold`) | 0 |
@@ -144,7 +145,11 @@ Jacques Choppy, as described by Chabert and Watson [1]. For example, a pillar in
 wide tunnel, with 4 m wide passages on both sides, has to be more than 8 m long.
 
 * If a pillar separates the passages, both ways around it are measured.
-* If not, the cave is measured as if the pillar was not there, and the line may go over it.
+* If not, only one way is measured. The line goes past the pillar on one side, the one that is shorter and wider. With
+  `--cross-pillars` the cave is measured as if the pillar was not there, and the line may go over it.
+
+In both cases passages, widenings and rooms are found as if such pillars were not there. If a side tunnel begins beside such a pillar
+on the side that was left out, its line goes around the pillar to the main line.
 
 PILLARRULEMIN (`--pillar-rule-min`) adjusts the rule. With 150, for example, the pillar has to be larger than 150%
 of the combined width. With 0 the rule is not used. Then a way around a pillar counts if it is
@@ -182,9 +187,9 @@ the drawing and for the lengths:
 
 * There is a station at both ends of every segment, that is, also at every branching point, and at most every
   50 meters between them, measured along the middle line.
-* The line between two stations is straight. If it hits a wall or a separating pillar, a new station is
+* The line between two stations is straight. If it hits a wall or a pillar, a new station is
   placed halfway between the two, along the middle line. This is repeated for both halves until all legs fit in the cave.
-* Pillars that do not separate passages are taken as not being there, so a leg may cross them.
+* With `--cross-pillars` a leg may cross pillars that do not separate passages.
 
 The stations are shown as small dots. The passages, pillars and rooms are decided in the same way as
 without the station mode, only the lines are different. The total gets a little shorter, since straight legs cut corners. The
@@ -237,8 +242,14 @@ usually follow the slope of the floor.
    of the pocket that is more than halfway to the spot is looked at, and the spot is skipped if the pocket is wider there than it is deep. This is repeated until nothing is far enough. Branches of
    branches are found in the same way.
 
-8. **Walking the tunnels.** The lines form a network, where the crossings are branching points.
-   The network is walked from the entrance towards the farthest end. At each branching point, every
+8. **Going around pillars**, unless `--cross-pillars` is given. The lines so far may go over the pillars that were removed in step 5.
+   They are drawn again with all pillars in place. First there is a line around every pillar. Then, for every pillar that does not
+   separate passages, one part of the line around it is cut, starting from the parts that are hardest to go through (the sum of
+   1 / distance to the wall² along it, the same measure that keeps the lines in the middle in step 7). Then the ends
+   found in step 7 are connected again to the nearest line.
+
+9. **Walking the tunnels.** The lines form a network, where the crossings are branching points.
+   The network is walked from the entrance towards the farthest end, by ways that are short and wide. At each branching point, every
    branch gets a score: its length to its farthest end × its average width × how straight ahead
    it is (1 for straight ahead, ½ for a right angle, 0 for turning back). The passage goes on to the
    branch with the highest score. The same is then repeated for the farthest end not yet visited,
@@ -246,11 +257,11 @@ usually follow the slope of the floor.
    network is walked once, so nothing is counted twice, and the choices at the branching
    points do not affect the total much.
 
-9. **Lengths and segments.** The lines follow the cells in small steps, which would make them too long. They
-   are smoothed over about a quarter of the tunnel width before measuring and drawing. Finally each passage is cut into segments at the points where the
+10. **Lengths and segments.** The lines follow the cells in small steps, which would make them too long. They
+   are smoothed over about a quarter of the tunnel width before measuring and drawing, less where the line would otherwise touch a wall. Finally each passage is cut into segments at the points where the
    other passages start from it or end at it.
 
-10. **Stations**, only with `--stations`. Each segment is replaced by straight legs between points of its line, as explained
+11. **Stations**, only with `--stations`. Each segment is replaced by straight legs between points of its line, as explained
     above. A leg is checked by going along it in steps of half a cell, and it has to stay in the cave all the way.
 
 ## Accuracy
@@ -286,13 +297,13 @@ With the default settings and entrance `21 774 up`:
 
 | Passage | Length | Average width | Connection | Segments |
 |---|---|---|---|---|
-| P1 | 344.4 m | 6.7 m | main passage | 9 |
+| P1 | 351.1 m | 6.4 m | main passage | 9 |
 | P2 | 75.7 m | 4.5 m | from P1 | |
-| P3 | 30.2 m | 4.3 m | from P1, loops back to it | |
-| P4 | 27.9 m | 2.8 m | from P1, loops back to it | |
-| P5 | 59.5 m | 3.9 m | from P1, loops back to it | 2 |
+| P3 | 30.1 m | 4.3 m | from P1, loops back to it | |
+| P4 | 27.8 m | 2.8 m | from P1, loops back to it | |
+| P5 | 53.7 m | 3.6 m | from P1, loops back to it | 2 |
 | P6 | 25.5 m | 2.0 m | from P5, loops to P1 | |
-| **Total** | **563.2 m** | | | |
+| **Total** | **563.9 m** | | | |
 
 Of the six pillars, the two small ones do not separate passages:
 
@@ -309,18 +320,20 @@ How the settings change the result:
 
 | Options | Passages | Total |
 |---|---|---|
-| defaults | 6 | 563.2 m |
+| defaults | 6 | 563.9 m |
+| `--cross-pillars` | 6 | 563.2 m |
 | `--pillar-rule-min 0` | 7 | 584.7 m |
-| `--room-rule-min 0` | 6 | 563.2 m |
-| `--minnewtunnel 50` | 9 | 586.6 m |
-| `--minnewtunnel 0` | 11 | 594.1 m |
-| `--minnewtunnel 0 --room-rule-min 0` | 12 | 603.2 m |
-| `--stations 50` | 6 | 546.0 m |
-| `--stations 10` | 6 | 552.0 m |
-| `--stations 1` | 6 | 562.9 m |
+| `--pillar-rule-min 200` | 4 | 506.0 m |
+| `--room-rule-min 0` | 6 | 563.9 m |
+| `--minnewtunnel 50` | 9 | 587.2 m |
+| `--minnewtunnel 0` | 11 | 594.7 m |
+| `--minnewtunnel 0 --room-rule-min 0` | 12 | 599.8 m |
+| `--stations 50` | 6 | 545.4 m |
+| `--stations 10` | 6 | 550.9 m |
+| `--stations 1` | 6 | 563.5 m |
 
 The size of the outline pixels matters little, when `--step` and `--entrance` are right for the outline. The
-same cave from an outline made with `--step 0.07`, with entrance `88 3309 up`, is 562.9 m, with the same passages.
+same cave from an outline made with `--step 0.07`, with entrance `88 3309 up`, is 563.8 m, with the same passages.
 A finer outline does show smaller pillars, though. This one has a pillar of 1.3 m that is not in the coarser one, and with
 `--pillar-rule-min 0` it is measured around, so the results differ more: 595.8 m and 584.7 m.
 With a wrong `--step` not only the lengths but also the passages change, because all limits are
