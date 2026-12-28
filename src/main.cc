@@ -1,0 +1,279 @@
+// cave-lengther -- measures the total tunnel length of a cave
+//
+// Reads a 3D model (through cave-outliner) or a ready outline SVG, finds the
+// passages, and draws and lists their lengths. See README.md.
+
+#include <cerrno>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+
+#include <sys/wait.h>
+#include <unistd.h>
+
+#include "centerline.hh"
+#include "outline.hh"
+#include "svgoutput.hh"
+
+namespace fs = std::filesystem;
+
+namespace {
+
+const char* usage =
+  "Usage: cave-lengther [options] --entrance x y direction input output.svg\n"
+  "\n"
+  "input is a 3D model (.stl or anything else cave-outliner reads) or a 2D outline\n"
+  "that cave-outliner has already made from it (.svg).\n"
+  "\n"
+  "  --entrance x y dir     Entrance, in the coordinates of the outline SVG, and the\n"
+  "                         direction of the cave from it: up, down, left, right, or\n"
+  "                         degrees clockwise from up. Required.\n"
+  "  --step n               Meters per outline pixel; must be the --step that the\n"
+  "                         outline was made with (default 0.3)\n"
+  "  --multiplier n         The --multiplier the outline was made with (default 1)\n"
+  "  --mintunnellen n       MINTUNNELLEN, meters (default 2)\n"
+  "  --minnewtunnel n       MINNEWTUNNEL, percent (default 100)\n"
+  "  --mintunnelwidth n     MINTUNNELWIDTH, meters (default 0.4); a tunnel ends where it\n"
+  "                         gets narrower than this. 0 means no limit\n"
+  "  --minpillar n          Ignore rock islands smaller than this, m2 (default 1)\n"
+  "  --csv file             Write the table of passages also to this file\n"
+  "  --fontsize n           Size of the length labels (default 9 times multiplier)\n"
+  "\n"
+  "Only when the input is a 3D model:\n"
+  "  --holethreshold n      Passed on to cave-outliner (default 40)\n"
+  "  --outline file         Keep the plain outline in this file\n"
+  "  --outliner program     cave-outliner to run (default ../cave-outliner/cave-outliner\n"
+  "                         beside the directory of this program)\n";
+
+struct Options {
+  Parameters parameters;
+  bool haveEntrance = false;
+  Point entrance;
+  Point direction;
+  std::string input, output, csv, outline, outliner;
+  int holeThreshold = 40;
+  double fontSize = 0;
+};
+
+double number(const std::string& text, const std::string& what) {
+  char* end;
+  double value = strtod(text.c_str(), &end);
+  if (text.empty() || *end || !std::isfinite(value)) throw UserError(what + ": expected a number, got '" + text + "'");
+  return value;
+}
+
+Point parseDirection(const std::string& text) {
+  if (text == "up") return {0, -1};
+  if (text == "down") return {0, 1};
+  if (text == "left") return {-1, 0};
+  if (text == "right") return {1, 0};
+  double angle = number(text, "direction") * M_PI / 180;
+  return { std::sin(angle), -std::cos(angle) };
+}
+
+Options parseOptions(int argc, char** argv) {
+  Options o;
+  std::vector<std::string> files;
+  for (int i = 1; i < argc; i++) {
+    std::string a = argv[i];
+    auto next = [&]() -> std::string {
+      if (++i >= argc) throw UserError(a + " needs a value");
+      return argv[i];
+    };
+    auto positive = [&]() {
+      double v = number(next(), a);
+      if (v <= 0) throw UserError(a + " must be greater than 0");
+      return v;
+    };
+    auto notNegative = [&]() {
+      double v = number(next(), a);
+      if (v < 0) throw UserError(a + " must not be negative");
+      return v;
+    };
+    auto whole = [&](double v) {
+      if (v != std::floor(v) || v > 1e6) throw UserError(a + " must be a whole number");
+      return (int)v;
+    };
+    if (a == "--help" || a == "-h") { std::cout << usage; exit(0); }
+    else if (a == "--entrance") {
+      o.entrance.x = number(next(), a);
+      o.entrance.y = number(next(), a);
+      o.direction = parseDirection(next());
+      o.haveEntrance = true;
+    }
+    else if (a == "--step") o.parameters.step = positive();
+    else if (a == "--multiplier") o.parameters.multiplier = whole(positive());
+    else if (a == "--mintunnellen") o.parameters.minTunnelLen = notNegative();
+    else if (a == "--minnewtunnel") o.parameters.minNewTunnel = notNegative();
+    else if (a == "--mintunnelwidth") o.parameters.minTunnelWidth = notNegative();
+    else if (a == "--minpillar") o.parameters.minPillar = notNegative();
+    else if (a == "--holethreshold") o.holeThreshold = whole(notNegative());
+    else if (a == "--csv") o.csv = next();
+    else if (a == "--outline") o.outline = next();
+    else if (a == "--outliner") o.outliner = next();
+    else if (a == "--fontsize") o.fontSize = positive();
+    else if (a.size() > 1 && a[0] == '-') throw UserError("unknown option " + a + "; try --help");
+    else files.push_back(a);
+  }
+  if (files.size() != 2) throw UserError("expected an input and an output file; try --help");
+  if (!o.haveEntrance) throw UserError("--entrance is required; try --help");
+  o.input = files[0];
+  o.output = files[1];
+  if (o.fontSize == 0) o.fontSize = 9.0 * o.parameters.multiplier;
+  return o;
+}
+
+bool isSvg(const std::string& name) {
+  std::string e = fs::path(name).extension().string();
+  for (char& c : e) c = (char)tolower(c);
+  return e == ".svg";
+}
+
+std::string readFile(const std::string& name) {
+  std::ifstream in(name, std::ios::binary);
+  std::ostringstream text;
+  if (!in || !(text << in.rdbuf())) throw UserError("cannot read " + name);
+  return text.str();
+}
+
+void writeFile(const std::string& name, const std::string& text) {
+  std::ofstream out(name, std::ios::binary);
+  out << text;
+  out.close();
+  if (!out) throw UserError("cannot write " + name);
+}
+
+// The input model or outline must never be overwritten
+void protectInput(const Options& o) {
+  if (!fs::exists(o.input)) throw UserError("cannot find " + o.input);
+  for (const std::string& name : {o.output, o.csv, o.outline}) {
+    std::error_code error;
+    if (!name.empty() && fs::equivalent(o.input, name, error)) {
+      throw UserError(name + " is the input file; choose another output");
+    }
+  }
+}
+
+std::string findOutliner(const Options& o, const char* program) {
+  if (!o.outliner.empty()) return o.outliner;
+  std::error_code error;
+  fs::path here = fs::path(program).has_parent_path() ? fs::canonical(program, error).parent_path() : fs::path();
+  for (const fs::path& base : {here, fs::current_path()}) {
+    if (base.empty()) continue;
+    fs::path candidate = base / ".." / "cave-outliner" / "cave-outliner";
+    if (access(candidate.c_str(), X_OK) == 0) return candidate.lexically_normal().string();
+  }
+  throw UserError("cannot find ../cave-outliner/cave-outliner; build it, or give its place with --outliner");
+}
+
+void runOutliner(const Options& o, const std::string& outliner, const std::string& outlineFile) {
+  std::ostringstream step;
+  step << o.parameters.step;
+  std::vector<std::string> arguments { outliner, "--label", "--borderline", "--nofill",
+    "--step", step.str(),
+    "--holethreshold", std::to_string(o.holeThreshold) };
+  if (o.parameters.multiplier != 1) {
+    arguments.push_back("--multiplier");
+    arguments.push_back(std::to_string(o.parameters.multiplier));
+  }
+  arguments.push_back(o.input);
+  arguments.push_back(outlineFile);
+  std::vector<char*> pointers;
+  for (std::string& a : arguments) pointers.push_back(&a[0]);
+  pointers.push_back(nullptr);
+  std::cout << "Running " << outliner << std::endl;
+  pid_t child = fork();
+  if (child < 0) throw UserError(std::string("cannot start cave-outliner: ") + strerror(errno));
+  if (child == 0) {
+    execv(outliner.c_str(), pointers.data());
+    std::cerr << "cave-lengther: cannot run " << outliner << ": " << strerror(errno) << "\n";
+    _exit(127);
+  }
+  int status = 0;
+  while (waitpid(child, &status, 0) < 0 && errno == EINTR) {}
+  if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) throw UserError("cave-outliner failed");
+}
+
+std::string outlineOf(const Options& o, const char* program) {
+  if (isSvg(o.input)) return readFile(o.input);
+  std::string outliner = findOutliner(o, program);
+  if (!o.outline.empty()) {
+    runOutliner(o, outliner, o.outline);
+    return readFile(o.outline);
+  }
+  std::string pattern = (fs::temp_directory_path() / "cave-lengther-XXXXXX").string();
+  if (!mkdtemp(&pattern[0])) throw UserError("cannot make a temporary directory");
+  std::string text;
+  try {
+    std::string file = (fs::path(pattern) / "outline.svg").string();
+    runOutliner(o, outliner, file);
+    text = readFile(file);
+  } catch (...) {
+    fs::remove_all(pattern);
+    throw;
+  }
+  fs::remove_all(pattern);
+  return text;
+}
+
+void report(const Survey& s, const Options& o) {
+  if (s.entranceMoved > 1) {
+    printf("Note: the cave starts %.1f m from the given entrance, at x=%.0f y=%.0f\n",
+           s.entranceMoved, s.entrance.x, s.entrance.y);
+  }
+  printf("\n%-8s %8s   %9s\n", "Passage", "Length", "Avg width");
+  for (const Passage& p : s.passages) {
+    printf("%-8s %6.1f m    %6.1f m   %s\n", p.name().c_str(), p.length, p.width, describe(p).c_str());
+    if (p.segments.size() == 1) continue;
+    for (size_t i = 0; i < p.segments.size(); i++) {
+      printf("  %-6s %6.1f m\n", p.segmentName(i).c_str(), p.segments[i].length);
+    }
+  }
+  printf("%-8s %6.1f m\n\n", "Total", s.total);
+  if (s.ignoredLoops) printf("Ways around pillars too small to count: %d\n", s.ignoredLoops);
+  if (s.narrowArea > 1) {
+    printf("Not measured, narrower than %g m or behind such places: %.0f m2\n", o.parameters.minTunnelWidth, s.narrowArea);
+  }
+  if (s.behindArea > 1) printf("Not measured, behind the entrance: %.0f m2\n", s.behindArea);
+  if (s.unreachedArea > 1) printf("Not measured, not connected to the entrance: %.0f m2\n", s.unreachedArea);
+  if (!o.csv.empty()) {
+    std::ostringstream csv;
+    csv << "passage,segment,length_m,average_width_m,branches_from,joins\n";
+    auto name = [](int number) { return number ? "P" + std::to_string(number) : std::string(); };
+    char row[200];
+    for (const Passage& p : s.passages) {
+      snprintf(row, sizeof row, "%s,,%.1f,%.1f,", p.name().c_str(), p.length, p.width);
+      csv << row << name(p.parent) << "," << name(p.joins) << "\n";
+      if (p.segments.size() == 1) continue;
+      for (size_t i = 0; i < p.segments.size(); i++) {
+        snprintf(row, sizeof row, "%s,%s,%.1f,,,\n", p.name().c_str(), p.segmentName(i).c_str(), p.segments[i].length);
+        csv << row;
+      }
+    }
+    snprintf(row, sizeof row, "total,,%.1f,,,\n", s.total);
+    csv << row;
+    writeFile(o.csv, csv.str());
+  }
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+  try {
+    Options options = parseOptions(argc, argv);
+    protectInput(options);
+    std::string svg = outlineOf(options, argv[0]);
+    Outline outline = readOutline(svg, options.entrance, options.direction, options.parameters);
+    Survey survey = findPassages(outline, options.entrance, options.direction, options.parameters);
+    writeFile(options.output, drawSurvey(svg, outline, survey, options.fontSize));
+    report(survey, options);
+  } catch (const std::exception& e) {
+    std::cerr << "cave-lengther: " << e.what() << "\n";
+    return 1;
+  }
+  return 0;
+}
