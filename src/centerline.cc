@@ -5,9 +5,10 @@
 //      that can only be reached through too narrow places are left out.
 //   2. Loops: peel the cave from the walls inward until only a one cell wide line
 //      is left. Peeling never cuts the cave in two and never opens a ring, so the
-//      line keeps every way around every pillar, and the entrance.
+//      line keeps every way around every pillar, and the entrance. Pillars that are
+//      too small to separate passages are first taken away.
 //   3. Branches: repeatedly take the spot farthest from the lines so far. If it is
-//      far enough to be a tunnel, add a line to it, along the middle of the cave.
+//      far enough to be a tunnel, and not just the width of a room, add a line to it, along the middle of the cave.
 //   4. Walk the resulting network from the entrance and split it into passages, and
 //      those into segments at the branching points.
 
@@ -74,13 +75,18 @@ private:
     return false;
   }
   void peel();
-  void addBranches();
+  void findLoops();
+  void applyPillarRule(Survey& survey);
+  bool isRoom(std::vector<float>& away, int tip) const;
+  void addBranches(Survey& survey);
   std::vector<int> pathToLine(int from) const;
   void tidyEnd(std::vector<int>& path) const;
   double widthAlong(const std::vector<int>& path, double skipStart, double skipEnd) const;
   void makeNetwork();
   void splitIntoPassages(Survey& survey);
   void splitIntoSegments(Survey& survey) const;
+  bool canSee(const Point& from, const Point& to) const;
+  void placeStations(Survey& survey) const;
 };
 
 double lengthOf(const std::vector<Point>& p) {
@@ -120,6 +126,10 @@ void Finder::placeEntrance(const Point& entranceSvg, const Point& direction, Sur
   }
   survey.entrance = outline.toSvg(found);
   survey.entranceMoved = distance(given, found) * parameters.step;
+  if (survey.entranceMoved > 20) {
+    throw UserError("the cave is " + std::to_string((int)survey.entranceMoved) + " m from the given entrance;"
+                    " check that --entrance and --step are for this outline");
+  }
 
   Point at = toCell({ (double)std::lround(found.x), (double)std::lround(found.y) });
   if (outline.isCave((int)std::lround(found.x), (int)std::lround(found.y)) ) {
@@ -298,6 +308,140 @@ void Finder::peel() {
   }
 }
 
+// Leaves a line around every pillar, and from the entrance to them
+void Finder::findLoops() {
+  line = cave;
+  anchor.assign(cave.size(), 0);
+  anchor[start] = 1;
+  peel();
+}
+
+// Choppy's rule: a pillar separates two passages only if its largest dimension is greater
+// than the combined width of the passages. Other pillars are treated as if they were not
+// there. That makes the passages around them wider, so the rest are then judged again.
+void Finder::applyPillarRule(Survey& survey) {
+  while (true) {
+    findLoops();
+    if (parameters.pillarRule <= 0) return;
+
+    // The lines divide the picture into areas. Each has one pillar, except the outside.
+    std::vector<int> area(line.size(), -1);
+    std::vector<std::vector<int>> rock;
+    std::vector<int> stack;
+    for (size_t i = 0; i < line.size(); i++) {
+      if (line[i] || area[i] >= 0) continue;
+      int id = (int)rock.size();
+      rock.emplace_back();
+      area[i] = id;
+      stack.push_back((int)i);
+      while (!stack.empty()) {
+        int c = stack.back();
+        stack.pop_back();
+        if (!cave[c] && id > 0) rock[id].push_back(c);       // area 0 is the outside
+        int x = c % w, y = c / w;
+        for (int d = 0; d < 4; d++) {
+          if ((d == 0 && x == w - 1) || (d == 1 && x == 0) || (d == 2 && y == h - 1) || (d == 3 && y == 0)) continue;
+          int j = c + (d == 0 ? 1 : d == 1 ? -1 : d == 2 ? w : -w);
+          if (!line[j] && area[j] < 0) { area[j] = id; stack.push_back(j); }
+        }
+      }
+    }
+    std::vector<std::vector<int>> ring(rock.size());         // line cells around each area
+    std::vector<std::vector<int>> beside(rock.size());       // areas on the other side of them
+    for (size_t i = 0; i < line.size(); i++) {
+      if (!line[i]) continue;
+      std::vector<int> near;
+      for (int d : d8) if (area[i + d] > 0) near.push_back(area[i + d]);
+      std::sort(near.begin(), near.end());
+      near.erase(std::unique(near.begin(), near.end()), near.end());
+      for (int a : near) {
+        ring[a].push_back((int)i);
+        for (int b : near) if (a != b) beside[a].push_back(b);
+      }
+    }
+
+    std::vector<Pillar> pillars(rock.size());
+    std::vector<int> ignored;
+    for (size_t a = 1; a < rock.size(); a++) {
+      if (rock[a].empty()) continue;
+      Pillar& p = pillars[a];
+      Point middle;
+      for (int c : rock[a]) { middle.x += position(c).x; middle.y += position(c).y; }
+      middle.x /= rock[a].size();
+      middle.y /= rock[a].size();
+      p.at = outline.toSvg(toPixel(middle));
+      // Largest dimension, trying every five degrees
+      Point axis;
+      double low = 0, high = 0;
+      for (int k = 0; k < 36; k++) {
+        Point u { std::cos(k * M_PI / 36), std::sin(k * M_PI / 36) };
+        double least = infinity, most = -infinity;
+        for (int c : rock[a]) {
+          double t = (position(c).x - middle.x) * u.x + (position(c).y - middle.y) * u.y;
+          least = std::min(least, t);
+          most = std::max(most, t);
+        }
+        if (most - least + 1 > high - low + (k ? 1 : 0)) { axis = u; low = least; high = most; }
+      }
+      p.size = (high - low + 1) * cell;
+      // Average width of the passage on each side, along the length of the pillar
+      double sum[2] = {0, 0}, all = 0;
+      int count[2] = {0, 0};
+      for (int c : ring[a]) {
+        double dx = position(c).x - middle.x, dy = position(c).y - middle.y;
+        double along = dx * axis.x + dy * axis.y;
+        double width = 2 * clearance[c] * cell;
+        all += width;
+        if (along < low || along > high) continue;
+        int side = dx * axis.y - dy * axis.x > 0;
+        sum[side] += width;
+        count[side]++;
+      }
+      double average = all / std::max<size_t>(ring[a].size(), 1);
+      p.width1 = count[0] ? sum[0] / count[0] : average;
+      p.width2 = count[1] ? sum[1] / count[1] : average;
+      p.separates = p.size > parameters.pillarRule / 100 * (p.width1 + p.width2);
+      if (!p.separates) ignored.push_back((int)a);
+    }
+
+    if (ignored.empty()) {
+      for (size_t a = 1; a < rock.size(); a++) if (!rock[a].empty()) survey.pillars.push_back(pillars[a]);
+      return;
+    }
+    // Take away the least separating ones first, but not two next to each other at once
+    std::sort(ignored.begin(), ignored.end(), [&](int a, int b) { return pillars[a].ratio() < pillars[b].ratio(); });
+    std::vector<bool> blocked(rock.size(), false);
+    for (int a : ignored) {
+      if (blocked[a]) continue;
+      for (int c : rock[a]) cave[c] = 1;
+      for (int b : beside[a]) blocked[b] = true;
+      survey.pillars.push_back(pillars[a]);
+    }
+    computeClearance();
+  }
+}
+
+// The width of a room is not length (Chabert & Watson). A pocket beside a passage is a
+// passage of its own only if it is deeper than it is wide, measured halfway to its end.
+// Returns true for a pocket that is not, and marks it so that it is not tried again.
+bool Finder::isRoom(std::vector<float>& away, int tip) const {
+  if (parameters.roomRule <= 0) return false;
+  float depth = away[tip], half = depth / 2;
+  std::map<int, bool> seen { {tip, true} };
+  std::vector<int> pocket { tip };
+  size_t width = 0;                             // cells in a one cell thick strip across it
+  for (size_t k = 0; k < pocket.size(); k++) {
+    if (away[pocket[k]] <= half + 1) width++;
+    for (int d : d8) {
+      int j = pocket[k] + d;
+      if (cave[j] && away[j] > half && !seen.count(j)) { seen[j] = true; pocket.push_back(j); }
+    }
+  }
+  if (depth >= parameters.roomRule / 100 * width) return false;
+  for (int c : pocket) away[c] = half;
+  return true;
+}
+
 // Way from a cell to the nearest center line, staying in the middle of the cave
 std::vector<int> Finder::pathToLine(int from) const {
   typedef std::pair<double, int> Item;
@@ -382,7 +526,7 @@ double Finder::widthAlong(const std::vector<int>& path, double skipStart, double
   return path.empty() ? 0 : sumAll / path.size();
 }
 
-void Finder::addBranches() {
+void Finder::addBranches(Survey& survey) {
   typedef std::pair<float, int> Item;
   // How far each cell is beyond the tunnels so far, in cells, and which tunnel is nearest.
   // A tunnel reaches from its center line to its average width, or to the actual walls
@@ -420,11 +564,17 @@ void Finder::addBranches() {
         if (cave[j] && there < away[j]) { away[j] = there; owner[j] = owner[i]; queue.push({there, j}); }
       }
     }
-    int best = -1;
-    double bestMargin = -infinity;
-    for (int i : interior) {
-      double margin = away[i] * cell - (first ? 0 : threshold(widths[owner[i]]));
-      if (margin > bestMargin) { bestMargin = margin; best = i; }
+    int best;
+    double bestMargin;
+    while (true) {
+      best = -1;
+      bestMargin = -infinity;
+      for (int i : interior) {
+        double margin = away[i] * cell - (first ? 0 : threshold(widths[owner[i]]));
+        if (margin > bestMargin) { bestMargin = margin; best = i; }
+      }
+      if (best < 0 || first || bestMargin < 0 || !isRoom(away, best)) break;
+      survey.ignoredRooms++;
     }
     if (best < 0 || (first ? away[best] <= 0 : bestMargin < 0)) break;
     std::vector<int> path = pathToLine(best);
@@ -730,7 +880,8 @@ void Finder::splitIntoPassages(Survey& survey) {
     }
     double width = survey.passages.empty() ? 0 : survey.passages[ownerOf[from] - 1].width;
     double beyond = length * cell - (loop ? width : width / 2);
-    if (!survey.passages.empty() && beyond < threshold(width)) {
+    // Without the pillar rule, a way around a pillar has to be long enough to count
+    if (parameters.pillarRule <= 0 && !survey.passages.empty() && beyond < threshold(width)) {
       for (const Step& s : route) edges[s.edge].used = true;
       survey.ignoredLoops++;
       continue;
@@ -768,22 +919,88 @@ void Finder::splitIntoSegments(Survey& survey) const {
   }
 }
 
+// True if the straight line between two points (SVG coordinates) stays in the cave
+bool Finder::canSee(const Point& from, const Point& to) const {
+  Point a = toCell(outline.toPixel(from)), b = toCell(outline.toPixel(to));
+  double length = distance(a, b);
+  // The ends may be at a wall
+  for (double t = 1.5; t < length - 1.5; t += 0.5) {
+    int x = (int)std::lround(a.x + (b.x - a.x) * t / length);
+    int y = (int)std::lround(a.y + (b.y - a.y) * t / length);
+    if (!cave[(size_t)y * w + x]) return false;
+  }
+  return true;
+}
+
+// Station mode: replaces the middle lines by straight legs between stations, as in a survey.
+// There is a station at both ends of every segment, and at the given distances along the
+// middle line between them. A leg that hits a wall is divided by a new station halfway.
+void Finder::placeStations(Survey& survey) const {
+  double unit = parameters.step / outline.multiplier;       // meters per SVG unit
+  survey.total = 0;
+  for (Passage& p : survey.passages) {
+    std::vector<double> along(p.line.size(), 0);            // meters from the start
+    for (size_t i = 1; i < p.line.size(); i++) along[i] = along[i-1] + distance(p.line[i-1], p.line[i]) * unit;
+    auto pointAt = [&](double meters) {
+      size_t i = std::lower_bound(along.begin(), along.end(), meters) - along.begin();
+      return std::min(i, p.line.size() - 1);
+    };
+    std::vector<Point> legs { p.line.front() };             // the new line, with a point in every cell
+    p.stations = legs;
+    p.length = 0;
+    std::function<double(size_t, size_t)> addLeg = [&](size_t from, size_t to) -> double {
+      const Point& a = p.line[from];
+      const Point& b = p.line[to];
+      if (!canSee(a, b)) {
+        size_t half = pointAt((along[from] + along[to]) / 2);
+        if (half > from && half < to) {
+          double first = addLeg(from, half);
+          return first + addLeg(half, to);
+        }
+      }
+      double length = distance(a, b) * unit;
+      int points = std::max(1, (int)(length / cell));
+      for (int k = 1; k <= points; k++) {
+        double share = (double)k / points;
+        legs.push_back({ a.x + (b.x - a.x) * share, a.y + (b.y - a.y) * share });
+      }
+      p.stations.push_back(b);
+      return length;
+    };
+    for (Segment& s : p.segments) {
+      size_t firstPoint = legs.size() - 1;
+      size_t from = s.first;
+      s.length = 0;
+      while (from < s.last) {
+        // The last leg of a segment is what is left
+        size_t to = along[s.last] - along[from] <= parameters.stationDistance
+          ? s.last : std::clamp(pointAt(along[from] + parameters.stationDistance), from + 1, s.last);
+        s.length += addLeg(from, to);
+        from = to;
+      }
+      s.first = firstPoint;
+      s.last = legs.size() - 1;
+      p.length += s.length;
+    }
+    p.line = legs;
+    survey.total += p.length;
+  }
+}
+
 Survey Finder::run(const Point& entranceSvg, const Point& direction) {
   Survey survey;
   makeGrid();
   placeEntrance(entranceSvg, direction, survey);
   computeClearance();
   removeNarrowParts(survey);
-  line = cave;
-  anchor.assign(cave.size(), 0);
-  anchor[start] = 1;
-  peel();
-  addBranches();
+  applyPillarRule(survey);
+  addBranches(survey);
   peel();
   makeNetwork();
   splitIntoPassages(survey);
   if (survey.passages.empty()) throw UserError("found no tunnel at the entrance");
   splitIntoSegments(survey);
+  if (parameters.stationDistance > 0) placeStations(survey);
   return survey;
 }
 

@@ -39,7 +39,17 @@ const char* usage =
   "  --minnewtunnel n       MINNEWTUNNEL, percent (default 100)\n"
   "  --mintunnelwidth n     MINTUNNELWIDTH, meters (default 0.4); a tunnel ends where it\n"
   "                         gets narrower than this. 0 means no limit\n"
-  "  --minpillar n          Ignore rock islands smaller than this, m2 (default 1)\n"
+  "  --pillar-rule-min n    PILLARRULEMIN, percent (default 100). A pillar separates two\n"
+  "                         passages if its largest dimension is greater than this much\n"
+  "                         of their combined width. 0 turns the rule off\n"
+  "  --room-rule-min n      ROOMRULEMIN, percent (default 100). A pocket is a passage and\n"
+  "                         not the width of a room if its depth is at least this much of\n"
+  "                         its width. 0 turns the rule off\n"
+  "  --stations n           STATIONDISTANCE, meters, for example 50. Measures straight legs\n"
+  "                         between stations at most this far apart, instead of the\n"
+  "                         middle line. 0 is off (default)\n"
+  "  --minpillar n          Ignore rock islands smaller than this, m2 (default 0,\n"
+  "                         as cave-outliner has already removed small holes)\n"
   "  --csv file             Write the table of passages also to this file\n"
   "  --fontsize n           Size of the length labels (default 9 times multiplier)\n"
   "\n"
@@ -110,6 +120,9 @@ Options parseOptions(int argc, char** argv) {
     else if (a == "--mintunnellen") o.parameters.minTunnelLen = notNegative();
     else if (a == "--minnewtunnel") o.parameters.minNewTunnel = notNegative();
     else if (a == "--mintunnelwidth") o.parameters.minTunnelWidth = notNegative();
+    else if (a == "--pillar-rule-min") o.parameters.pillarRule = notNegative();
+    else if (a == "--room-rule-min") o.parameters.roomRule = notNegative();
+    else if (a == "--stations") o.parameters.stationDistance = notNegative();
     else if (a == "--minpillar") o.parameters.minPillar = notNegative();
     else if (a == "--holethreshold") o.holeThreshold = whole(notNegative());
     else if (a == "--csv") o.csv = next();
@@ -220,7 +233,11 @@ std::string outlineOf(const Options& o, const char* program) {
   return text;
 }
 
-void report(const Survey& s, const Options& o) {
+void report(const Survey& s, const Outline& outline, const Options& o) {
+  // A wrong --step is easy to notice from this
+  printf("The outline is %.0f x %.0f m, when one pixel is %g m\n",
+         (outline.width - 2 * Outline::padding) * o.parameters.step,
+         (outline.height - 2 * Outline::padding) * o.parameters.step, o.parameters.step);
   if (s.entranceMoved > 1) {
     printf("Note: the cave starts %.1f m from the given entrance, at x=%.0f y=%.0f\n",
            s.entranceMoved, s.entrance.x, s.entrance.y);
@@ -234,6 +251,21 @@ void report(const Survey& s, const Options& o) {
     }
   }
   printf("%-8s %6.1f m\n\n", "Total", s.total);
+  if (o.parameters.stationDistance > 0) {
+    size_t legs = 0;
+    for (const Passage& p : s.passages) legs += p.stations.size() - 1;
+    printf("Measured as %zu straight legs between stations, at most %g m apart along the middle line\n\n",
+           legs, o.parameters.stationDistance);
+  }
+  if (!s.pillars.empty()) {
+    printf("Pillars           Size   Passages beside it\n");
+    for (const Pillar& p : s.pillars) {
+      printf("x=%-5.0f y=%-5.0f %5.1f m   %.1f + %.1f = %.1f m wide, %s\n", p.at.x, p.at.y, p.size, p.width1, p.width2,
+             p.width1 + p.width2, p.separates ? "separate" : "not separate");
+    }
+    printf("\n");
+  }
+  if (s.ignoredRooms) printf("Room widths not counted: %d\n", s.ignoredRooms);
   if (s.ignoredLoops) printf("Ways around pillars too small to count: %d\n", s.ignoredLoops);
   if (s.narrowArea > 1) {
     printf("Not measured, narrower than %g m or behind such places: %.0f m2\n", o.parameters.minTunnelWidth, s.narrowArea);
@@ -270,7 +302,7 @@ int main(int argc, char** argv) {
     Outline outline = readOutline(svg, options.entrance, options.direction, options.parameters);
     Survey survey = findPassages(outline, options.entrance, options.direction, options.parameters);
     writeFile(options.output, drawSurvey(svg, outline, survey, options.fontSize));
-    report(survey, options);
+    report(survey, outline, options);
   } catch (const std::exception& e) {
     std::cerr << "cave-lengther: " << e.what() << "\n";
     return 1;

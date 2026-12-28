@@ -12,3 +12,18 @@ The input file for an example is in Lava-Beds-Valentine-3D-STL.stl and the examp
 3/ Also, can you make a artificial example with straight lines so we can test that the tool returns the right values. Say, a rectangular tunnel 50m long and 5 meters wide, with one side tunnel 10 meters before the end that is 2 meters wide and 10 meters long beyond the border of the main tunnel? Then add that as a test case and with checks that the results are correct. Maybe it would be useful if the test can read the summary length output by the run and verify it. Secondly, can you implement a new constant MINTUNNELWIDTH, and set if to say 0.4m such that if the tunnel gets less wide than that then we stop counting the length. This appeared in the 77m long length path example for instance, it went to a very narrow crack in the end of that path, unnecessarily.
 
 4/ Can you do some research on how cave lengths are generally determined. Is there an agreed algorithm? Or are cave lengths from measurement station to next station lengths summed up? Or something else? Are there published articles about cave length determination?
+
+5/ Thanks. Let's rename PnSm to Pn.m for brevity. Also, let's implement Choppy's pillar rule (can be turned off with --pillar-rule-min or similar argument that adjusts the setting). Can you also investigate why if I was using the example with a 0.3 input image and --step 0.3 option, I got a different outcome of the pillar routing than when I used a 0.07 input image and --step value? Finally, can you implement the Chabert and Watson model of not counting the room widths? Again, have an argument to control to turn this of if needed, and please update the readme with regards to options and the algorithm we use. Please also update the readme with the references you found above. Thanks.
+
+6/ Also, could we implement an optional (not default) mode where if turned on, it places stations every 50 meters and then just does a straight line between them as the drawing of the length line and calculation of the lengths. And if the straight line intersects with the sides of the cave, then split the 50 meter in half, and see if that works, if not, split again, etc. This will result in a more jagged line in most natural caves unless they are very straight. But maybe more like what an actual station-to-station measurement would use as the length.
+
+7/ Add add a software line count 'wc' option to the Makefile as well.
+
+8/ I'm running this command: ../3D-Map-Generation/cave-lengther/cave-lengther --entrance 88 3309 up --step 0.07 --pillar-rule-min 0 Lava-Beds-Valentine-map-plain.svg Lava-Beds-Valentine-map-plain-lengths.svg in this directory (you can read the files): /Users/jariarkko/Priv/Caving/Kalifornian-Luolat Why does P2 branch off from P1 and go over a small pillar at coordinates X=1058 Y=983 ? This shouldn't happen with --pillar-rule-min 0, right?
+
+9/ No, the issue is not that the P2 branches. Clearly there's a branch to the main left artery. But, why does the P2 branch run over the pillar?
+
+10/ Wondering if I should just turn minpillar off, rather than code doing it automatically. Note that cave-outliner already does "dust filtering", i.e., removes small things. But if there's a. pillar after cave-outliner, it really exists.
+
+11/ Make minpillar be off by default. People can add it if they need.
+

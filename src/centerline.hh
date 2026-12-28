@@ -2,6 +2,8 @@
 #ifndef CENTERLINE_HH
 #define CENTERLINE_HH
 
+#include <algorithm>
+
 #include "common.hh"
 #include "outline.hh"
 
@@ -20,12 +22,24 @@ struct Passage {
   double length = 0;             // meters
   double width = 0;              // average width, meters
   std::vector<Point> line;       // center line, in SVG coordinates
+  std::vector<Point> stations;   // in station mode, in SVG coordinates, from start to end
   std::vector<Segment> segments; // at least one; they cover the whole line
 
   std::string name() const { return "P" + std::to_string(number); }
   std::string segmentName(size_t i) const {
-    return segments.size() == 1 ? name() : name() + "S" + std::to_string(i + 1);
+    return segments.size() == 1 ? name() : name() + "." + std::to_string(i + 1);
   }
+};
+
+// A rock island in the cave, and the passages on its two sides
+struct Pillar {
+  Point at;                      // the middle, in SVG coordinates
+  double size = 0;               // largest dimension, meters
+  double width1 = 0;             // average widths of the passages, meters
+  double width2 = 0;
+  bool separates = false;        // by the pillar rule
+
+  double ratio() const { return size / std::max(width1 + width2, 1e-9); }
 };
 
 struct Survey {
@@ -33,6 +47,8 @@ struct Survey {
   double total = 0;              // meters
   Point entrance;                // where the measuring started, SVG coordinates
   double entranceMoved = 0;      // distance from the given entrance, meters
+  std::vector<Pillar> pillars;   // when the pillar rule is used
+  int ignoredRooms = 0;          // pockets left out by the room rule
   int ignoredLoops = 0;          // ways around pillars that were too small to count
   double unreachedArea = 0;      // m2 of cave in the outline not connected to the entrance
   double narrowArea = 0;         // m2 of cave left out because the way there is too narrow

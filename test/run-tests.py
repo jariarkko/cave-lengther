@@ -54,15 +54,20 @@ def write_model(name, inside, size, angle):
 
 
 class Case:
-    """passages: the right lengths, in the order they are reported.
+    """passages: the right lengths, in the order they are reported. None if they have no right
+    values and only the total is checked, to be longer than longer_than.
     segments: the same for the segments, for the passages that have them.
     tolerance: meters. By default 1 m or 5%, as rounded corners and junctions and the
-    pixel size change the lengths a little."""
+    pixel size change the lengths a little.
+    rock: x1, y1, x2, y2 of a pillar that the lines may not touch.
+    pillars: how many pillars the program has to list."""
 
-    def __init__(self, name, shape, size, passages, segments=None, angle=0, tolerance=None, options=()):
+    def __init__(self, name, shape, size, passages, segments=None, angle=0, tolerance=None, options=(),
+                 longer_than=None, rock=None, pillars=None):
         self.name, self.shape, self.size, self.angle = name, shape, size, angle
         self.passages, self.segments = passages, segments or {}
-        self.tolerance, self.options = tolerance, list(options)
+        self.tolerance, self.options, self.longer_than = tolerance, list(options), longer_than
+        self.rock, self.pillars = rock, pillars
 
     def close(self, got, right):
         limit = self.tolerance if self.tolerance is not None else max(1.0, 0.05 * right)
@@ -72,6 +77,16 @@ class Case:
 # Every cave has a main tunnel that starts at x=0, y=0 and goes to positive x.
 TUNNEL = rect(0, -2, 40, 2)
 BRANCH = cave([TUNNEL, rect(15, 0, 18, 15)])
+# A tunnel 10 m wide with a pillar in the middle, which leaves 4 m on both sides. The pillar
+# is 7 or 11 m long, and the combined width of the passages is 4 + 4 = 8 m.
+SHORT_PILLAR = cave([rect(0, -5, 50, 5)], [rect(21.5, -1, 28.5, 1)])
+LONG_PILLAR = cave([rect(0, -5, 50, 5)], [rect(19.5, -1, 30.5, 1)])
+# A tunnel 2 m wide through the middle of a room that is 16 m long and 16 m wide
+TINY_PILLAR = cave([rect(0, -3, 40, 3)], [rect(19, -0.4, 19.8, 0.4)])
+ROOM = cave([rect(0, -1, 40, 1), rect(12, -8, 28, 8)])
+# A winding tunnel, 8 m wide. The middle line goes 2 m to both sides, so one can still see
+# straight through it.
+WINDING = cave([lambda x, y: 0 <= x <= 40 and abs(y - 2 * math.sin(math.pi * x / 10)) <= 4])
 CRACK = cave([rect(0, -2, 18, 2), rect(18, 0, 24, 0.1), rect(24, -2, 40, 2)])
 CASES = [
     # A tunnel 50 m long and 5 m wide. 10 m before its end there is a side tunnel, 2 m wide,
@@ -90,7 +105,37 @@ CASES = [
     Case("small-widening", cave([TUNNEL, rect(15, 0, 21, 3.5)]), 40, [40]),
     Case("large-widening", cave([TUNNEL, rect(15, 0, 19, 8)]), 40, [40, 8], {"P1": [17, 23]}),
     Case("small-pillar", cave([rect(0, -3, 40, 3)], [rect(19, -0.8, 20.6, 0.8)]), 40, [40]),
+    # A pillar of 0.6 m2 is too small to divide the tunnel, but without the pillar rule the line
+    # still has to go around it and not over it
+    Case("tiny-pillar", TINY_PILLAR, 40, [40]),
+    Case("tiny-pillar-around", TINY_PILLAR, 40, [40], rock=(19, -0.4, 19.8, 0.4),
+         options=["--pillar-rule-min", "0"]),
+    Case("tiny-pillar-stations", TINY_PILLAR, 40, [40], rock=(19, -0.4, 19.8, 0.4),
+         options=["--pillar-rule-min", "0", "--stations", "50"]),
+    # The tip of this pillar touches the rest only at a corner, but it is one pillar
+    Case("pillar-with-tip", cave([rect(0, -3, 40, 3)], [rect(19, -0.4, 19.8, 0.4), rect(19.8, 0.4, 20, 0.6)]),
+         40, [40], pillars=1),
     Case("squeeze", cave([rect(0, -2, 18, 2), rect(18, -0.4, 21, 0.4), rect(21, -2, 40, 2)]), 40, [40]),
+    # The pillar rule. The middle line divides 5 m before the pillar, where it is as far from the
+    # pillar as from the walls. On that way it turns 3 m aside, so the way around is the length of
+    # the pillar and two times the hypotenuse of 5 and 3 m, which is 5.8 m.
+    Case("short-pillar", SHORT_PILLAR, 50, [50]),
+    Case("long-pillar", LONG_PILLAR, 50, [51.7, 22.7], {"P1": [14.5, 22.7, 14.5]}),
+    Case("long-pillar-150", LONG_PILLAR, 50, [50], options=["--pillar-rule-min", "150"]),
+    Case("short-pillar-80", SHORT_PILLAR, 50, [51.7, 18.7], {"P1": [16.5, 18.7, 16.5]},
+         options=["--pillar-rule-min", "80"]),
+    # The room rule. Without it, the corners of the room count as tunnels, which shows
+    # that this case needs the rule. Their lengths then have no right value.
+    Case("room", ROOM, 40, [40], options=["--minnewtunnel", "50"]),
+    Case("room-rule-off", ROOM, 40, None, longer_than=60, options=["--minnewtunnel", "50", "--room-rule-min", "0"]),
+    # Station mode. The middle line of the winding tunnel is 43.6 m long (the arc length of
+    # the sine curve), but a straight leg through it is 40 m.
+    Case("winding", WINDING, 40, [43.6], tolerance=1.5),
+    Case("winding-stations", WINDING, 40, [40], tolerance=0.3, options=["--stations", "50"]),
+    # In the bend a leg has to be divided. At the bend itself the legs cut the corner a little.
+    Case("bend-stations", cave([TUNNEL, rect(36, -2, 40, 30)]), 50, [66], options=["--stations", "50"]),
+    Case("straight-lines-stations", cave([rect(0, -2.5, 50, 2.5), rect(39, 0, 41, 12.5)]), 50,
+         [50, 12.5], {"P1": [40, 10]}, tolerance=0.3, options=["--stations", "20"]),
     # A 0.1 m wide crack leads on, but it is narrower than MINTUNNELWIDTH
     Case("crack", CRACK, 40, [18]),
     Case("crack-allowed", CRACK, 40, [40], options=["--mintunnelwidth", "0"]),
@@ -118,7 +163,22 @@ def read_svg_table(file):
         table = f.read().split('<g id="summary">')[1]
     texts = re.findall(r"<text[^>]*>([^<]*)</text>", table)
     return {name: float(length[:-2]) for name, length in zip(texts, texts[1:])
-            if re.fullmatch(r"P\d+(S\d+)?|Total", name) and re.fullmatch(r"[\d.]+ m", length)}
+            if re.fullmatch(r"P\d+(\.\d+)?|Total", name) and re.fullmatch(r"[\d.]+ m", length)}
+
+
+def crosses(rock, svg_file, left, top):
+    """True if a passage line goes over the given part of an unturned model."""
+    x1, y1, x2, y2 = rock
+    with open(svg_file) as f:
+        lines = re.findall(r'<polyline id="P[^"]*" points="([^"]*)"', f.read())
+    for line in lines:
+        points = [tuple(map(float, p.split(","))) for p in line.split()]
+        points = [(left + x * STEP, top - y * STEP) for x, y in points]
+        for (ax, ay), (bx, by) in zip(points, points[1:]):
+            n = int(math.hypot(bx - ax, by - ay) / 0.05) + 1
+            if any(x1 < ax + (bx - ax) * k / n < x2 and y1 < ay + (by - ay) * k / n < y2 for k in range(n + 1)):
+                return True
+    return False
 
 
 def check(case, csv_file, svg_file):
@@ -133,11 +193,15 @@ def check(case, csv_file, svg_file):
             if not case.close(g, e):
                 problems.append(f"{what} {i + 1}: expected {e} m, measured {g} m")
 
-    compare("passage", list(passages.values()), case.passages)
-    if set(segments) != set(case.segments):
-        problems.append(f"passages with segments: expected {sorted(case.segments)}, found {sorted(segments)}")
-    for name in set(segments) & set(case.segments):
-        compare(f"{name} segment", segments[name], case.segments[name])
+    if case.passages is None:
+        if total <= case.longer_than:
+            problems.append(f"total: expected more than {case.longer_than} m, measured {total} m")
+    else:
+        compare("passage", list(passages.values()), case.passages)
+        if set(segments) != set(case.segments):
+            problems.append(f"passages with segments: expected {sorted(case.segments)}, found {sorted(segments)}")
+        for name in set(segments) & set(case.segments):
+            compare(f"{name} segment", segments[name], case.segments[name])
     # The parts have to add up to the whole, apart from rounding to 0.1 m
     sums = [("total", total, list(passages.values()))]
     sums += [(name, passages[name], parts) for name, parts in segments.items()]
@@ -145,7 +209,7 @@ def check(case, csv_file, svg_file):
         if whole is None or abs(whole - sum(parts)) > 0.05 * (len(parts) + 1) + 1e-6:
             problems.append(f"{name} is {whole} m, but its parts add up to {sum(parts):.1f} m")
     in_csv = dict(passages, Total=total)
-    in_csv.update({f"{p}S{i + 1}": v for p, parts in segments.items() for i, v in enumerate(parts)})
+    in_csv.update({f"{p}.{i + 1}": v for p, parts in segments.items() for i, v in enumerate(parts)})
     if read_svg_table(svg_file) != in_csv:
         problems.append("the table in the SVG differs from the CSV file")
     text = ", ".join(f"{p} {v}" + (f" ({' + '.join(map(str, segments[p]))})" if p in segments else "")
@@ -167,13 +231,18 @@ def main():
         a = math.radians(case.angle)
         # Start half a meter outside the end of the tunnel. The y axis points down in the SVG.
         x, y = -0.5 * math.cos(a), -0.5 * math.sin(a)
-        r = subprocess.run([TOOL, "--step", str(STEP), "--csv", summary, *case.options,
+        r = subprocess.run([TOOL, "--step", str(STEP), "--csv", summary, "--holethreshold", "1", *case.options,
                             "--entrance", str((x - left) / STEP), str((top - y) / STEP), str(90 - case.angle),
                             model, svg], capture_output=True, text=True)
         if r.returncode:
             text, problems = "", ["cave-lengther failed: " + r.stderr[-500:]]
         else:
             text, problems = check(case, summary, svg)
+            if case.rock and crosses(case.rock, svg, left, top):
+                problems.append("a line goes over the pillar")
+            found = len(re.findall(r"^x=.* separate$", r.stdout, re.M))
+            if case.pillars is not None and found != case.pillars:
+                problems.append(f"expected {case.pillars} pillars, found {found}")
         failures += bool(problems)
         print(f"{'FAIL' if problems else 'ok  '} {case.name}: {text}")
         for p in problems:

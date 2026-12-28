@@ -111,7 +111,13 @@ std::string drawSurvey(const std::string& svgText, const Outline& outline, const
         "\" stroke-linejoin=\"round\" stroke-width=\"" + format("%.1f", 1.4 * m) + "\" />\n";
     }
   }
-  // Branching points, then the entrance
+  // Stations, branching points, then the entrance
+  for (const Passage& p : survey.passages) {
+    for (const Point& q : p.stations) {
+      drawing += "<circle cx=\"" + format("%.1f\" cy=\"%.1f", q.x, q.y) + "\" r=\"" + format("%.1f", 1.6 * m) +
+        "\" fill=\"" + colors[p.number - 1] + "\" />\n";
+    }
+  }
   for (const Passage& p : survey.passages) {
     for (size_t i = 1; i < p.segments.size(); i++) {
       const Point& q = p.line[p.segments[i].first];
@@ -215,7 +221,8 @@ std::string drawSurvey(const std::string& svgText, const Outline& outline, const
   y += 1.3 * row;
   drawing += textAt(nameAt, y, "Total", size, "black", bold) +
     textAt(lengthAt, y, format("%.1f m", survey.total), size, "black", bold + toRight) +
-    textAt(noteAt, y, std::to_string(survey.passages.size()) + (survey.passages.size() == 1 ? " passage" : " passages"), size, "black", "");
+    textAt(noteAt, y, std::to_string(survey.passages.size()) + (survey.passages.size() == 1 ? " passage" : " passages") +
+           (survey.passages[0].stations.empty() ? "" : ", station legs"), size, "black", "");
   drawing += "</g>\n</g>\n";
   setSizeAttribute(tag, "width", std::max(width, right + left));
   setSizeAttribute(tag, "height", y + row);

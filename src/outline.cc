@@ -197,13 +197,40 @@ Outline readOutline(const std::string& svgText, const Point& entranceSvg, const 
     kind[best] = evidence[best] < 0 ? isRock : isCave;
   }
 
-  // Tiny pillars are recording imperfections
-  double pixelArea = parameters.step * parameters.step;
   o.cave.assign(n, 0);
+  for (size_t i = 0; i < n; i++) o.cave[i] = area[i] == -2 || kind[area[i]] == isCave;
+
+  // Rock areas that meet at the corners of their pixels are one piece of rock, as they are for
+  // cave-outliner. Otherwise the tip of a pillar could look like another, tiny pillar. They are
+  // joined by making one of the two wall pixels between them rock.
+  std::vector<int> piece(sizes.size());               // areas joined together have the same root
+  for (size_t a = 0; a < piece.size(); a++) piece[a] = (int)a;
+  auto root = [&](int a) {
+    while (piece[a] != a) a = piece[a];
+    return a;
+  };
+  for (size_t y = 0; y + 1 < (size_t)o.height; y++) {
+    for (size_t x = 0; x + 1 < (size_t)o.width; x++) {
+      size_t i = y * o.width + x;
+      for (size_t left : {i, i + o.width}) {          // the diagonals down and up from the left
+        size_t right = left == i ? i + o.width + 1 : i + 1;
+        size_t wall = left == i ? i + 1 : i;
+        if (o.cave[left] || o.cave[right] || area[left] < 0 || area[right] < 0) continue;
+        int a = root(area[left]), b = root(area[right]);
+        if (a == b) continue;
+        piece[std::max(a, b)] = std::min(a, b);       // the outside, 0, stays as a root
+        sizes[std::min(a, b)] += sizes[std::max(a, b)];
+        o.cave[wall] = 0;
+      }
+    }
+  }
+
+  // Optionally leave out small pillars
+  double pixelArea = parameters.step * parameters.step;
   for (size_t i = 0; i < n; i++) {
-    int a = area[i];
-    bool cave = a == -2 || kind[a] == isCave || (a > 0 && sizes[a] * pixelArea < parameters.minPillar);
-    o.cave[i] = cave;
+    if (o.cave[i] || area[i] < 0) continue;
+    int a = root(area[i]);
+    if (a > 0 && sizes[a] * pixelArea < parameters.minPillar) o.cave[i] = 1;
   }
   return o;
 }

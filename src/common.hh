@@ -26,7 +26,10 @@ struct Parameters {
   double minTunnelLen = 2.0;     // MINTUNNELLEN, meters
   double minNewTunnel = 100.0;   // MINNEWTUNNEL, percent
   double minTunnelWidth = 0.4;   // MINTUNNELWIDTH, meters
-  double minPillar = 1.0;        // rock islands smaller than this (m2) are treated as scan noise
+  double pillarRule = 100.0;     // PILLARRULEMIN, percent; 0 turns the rule off
+  double roomRule = 100.0;       // ROOMRULEMIN, percent; 0 turns the rule off
+  double stationDistance = 0;    // STATIONDISTANCE, meters; 0 measures along the middle line
+  double minPillar = 0;          // rock islands smaller than this (m2) are left out
 };
 
 #endif
