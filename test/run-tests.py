@@ -60,14 +60,15 @@ class Case:
     tolerance: meters. By default 1 m or 5%, as rounded corners and junctions and the
     pixel size change the lengths a little.
     rock: x1, y1, x2, y2 of a pillar that the lines may not touch.
-    pillars: how many pillars the program has to list."""
+    pillars: how many pillars the program has to list.
+    closed: places x, y for --no-path."""
 
     def __init__(self, name, shape, size, passages, segments=None, angle=0, tolerance=None, options=(),
-                 longer_than=None, rock=None, pillars=None):
+                 longer_than=None, rock=None, pillars=None, closed=()):
         self.name, self.shape, self.size, self.angle = name, shape, size, angle
         self.passages, self.segments = passages, segments or {}
         self.tolerance, self.options, self.longer_than = tolerance, list(options), longer_than
-        self.rock, self.pillars = rock, pillars
+        self.rock, self.pillars, self.closed = rock, pillars, closed
 
     def close(self, got, right):
         limit = self.tolerance if self.tolerance is not None else max(1.0, 0.05 * right)
@@ -115,6 +116,17 @@ CASES = [
     # The tip of this pillar touches the rest only at a corner, but it is one pillar
     Case("pillar-with-tip", cave([rect(0, -3, 40, 3)], [rect(19, -0.4, 19.8, 0.4), rect(19.8, 0.4, 20, 0.6)]),
          40, [40], pillars=1),
+    # Closed places. Closing one side of a pillar leaves the other one, also when the line would go
+    # by the closed side otherwise. Closing the only way ends the path there.
+    Case("no-path-loop", LONG_PILLAR, 50, [51.7], closed=[(25, 3)], rock=(19.5, 1, 30.5, 5)),
+    Case("no-path-loop-other-side", LONG_PILLAR, 50, [51.7], closed=[(25, -3)], rock=(19.5, -5, 30.5, -1)),
+    Case("no-path-short-pillar", SHORT_PILLAR, 50, [51.7], closed=[(25, 3)], rock=(21.5, 1, 28.5, 5)),
+    Case("no-path-short-pillar-other-side", SHORT_PILLAR, 50, [51.7], closed=[(25, -3)], rock=(21.5, -5, 28.5, -1)),
+    Case("no-path-short-pillar-crossed", SHORT_PILLAR, 50, [51.7], closed=[(25, 3)], rock=(21.5, -1, 28.5, 5),
+         options=["--cross-pillars"]),
+    Case("no-path-end", cave([TUNNEL]), 40, [30], closed=[(30, 0)], tolerance=0.3),
+    Case("no-path-branch", BRANCH, 40, [40, 10], {"P1": [16.5, 23.5]}, closed=[(16.5, 10)]),
+    Case("no-path-two", BRANCH, 40, [30, 10], {"P1": [16.5, 13.5]}, closed=[(16.5, 10), (30, 1)]),
     Case("squeeze", cave([rect(0, -2, 18, 2), rect(18, -0.4, 21, 0.4), rect(21, -2, 40, 2)]), 40, [40]),
     # The pillar rule. The middle line divides 5 m before the pillar, where it is as far from the
     # pillar as from the walls. On that way it turns 3 m aside, so the way around is the length of
@@ -237,7 +249,8 @@ def main():
         a = math.radians(case.angle)
         # Start half a meter outside the end of the tunnel. The y axis points down in the SVG.
         x, y = -0.5 * math.cos(a), -0.5 * math.sin(a)
-        r = subprocess.run([TOOL, "--step", str(STEP), "--csv", summary, "--holethreshold", "1", *case.options,
+        no_path = [v for px, py in case.closed for v in ("--no-path", str((px - left) / STEP), str((top - py) / STEP))]
+        r = subprocess.run([TOOL, "--step", str(STEP), "--csv", summary, "--holethreshold", "1", *case.options, *no_path,
                             "--entrance", str((x - left) / STEP), str((top - y) / STEP), str(90 - case.angle),
                             model, svg], capture_output=True, text=True)
         if r.returncode:

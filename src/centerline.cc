@@ -19,6 +19,7 @@
 #include <limits>
 #include <map>
 #include <queue>
+#include <sstream>
 
 namespace {
 
@@ -51,6 +52,7 @@ private:
   std::vector<uint8_t> line;     // center line cells
   std::vector<uint8_t> anchor;   // center line ends, never peeled away
   std::vector<uint8_t> withPillars;  // the cave before taking away the pillars that do not separate
+  std::vector<uint8_t> closed;   // cells that no path may cross, by --no-path
   std::vector<int> tips;         // the far ends of the tunnels, in the order they were found
   int start = 0;
   int d8[8];                     // neighbours in circular order, starting from the right
@@ -80,6 +82,8 @@ private:
   void peel();
   void findLoops();
   void applyPillarRule(Survey& survey);
+  void closePlaces(Survey& survey);
+  void cutClosedPaths();
   bool isRoom(std::vector<float>& away, int tip) const;
   void addBranches(Survey& survey);
   void goAroundPillars();
@@ -426,6 +430,94 @@ void Finder::applyPillarRule(Survey& survey) {
   }
 }
 
+const double closedCost = 1e9;   // of going over a closed cell; more than any other way costs
+
+// --no-path: closes the cave at the given places, from wall to wall where that is shortest.
+// The closed cells are not made rock, as that would make dead ends that look like tunnels.
+void Finder::closePlaces(Survey& survey) {
+  closed.assign(cave.size(), 0);
+  for (const Point& place : parameters.noPath) {
+    Point at = toCell(outline.toPixel(place));
+    auto open = [&](const Point& p) {
+      int x = (int)std::lround(p.x), y = (int)std::lround(p.y);
+      return x >= 0 && y >= 0 && x < w && y < h && withPillars[(size_t)y * w + x];
+    };
+    if (!open(at)) {
+      std::ostringstream text;
+      text << "--no-path " << place.x << " " << place.y << " is not in the part of the cave that is measured";
+      throw UserError(text.str());
+    }
+    const double step = 0.25;
+    double low = 0, high = infinity;
+    Point across;
+    for (int k = 0; k < 90; k++) {
+      Point u { std::cos(k * M_PI / 90), std::sin(k * M_PI / 90) };
+      double a = 0, b = 0;
+      while (open({ at.x + (a - step) * u.x, at.y + (a - step) * u.y })) a -= step;
+      while (open({ at.x + (b + step) * u.x, at.y + (b + step) * u.y })) b += step;
+      if (b - a < high - low) { low = a; high = b; across = u; }
+    }
+    // Two cells thick, so that a line cannot slip through diagonally
+    for (double t = low - 1; t <= high + 1; t += step) {
+      int c = (int)std::lround(at.y + t * across.y) * w + (int)std::lround(at.x + t * across.x);
+      closed[c] = closed[c + 1] = 1;
+    }
+    survey.closed.push_back({ place, (high - low + 1) * cell });
+  }
+  if (parameters.crossPillars) {
+    // Lines may go over pillars, but not over those beside a closed place, as that would be
+    // another way past it
+    std::vector<uint8_t> solid(cave.size(), 0);
+    std::vector<int> stack;
+    auto add = [&](int i) { if (cave[i] && !withPillars[i] && !solid[i]) { solid[i] = 1; stack.push_back(i); } };
+    for (size_t i = 0; i < closed.size(); i++) if (closed[i]) add((int)i);
+    while (!stack.empty()) {
+      int c = stack.back();
+      stack.pop_back();
+      for (int d : d8) add(c + d);
+    }
+    for (size_t i = 0; i < cave.size(); i++) withPillars[i] = cave[i] && !solid[i];
+  }
+  closed[start] = 0;
+}
+
+// Takes away the paths that go through closed places. A way around a pillar goes away as a
+// whole. If there is no other way to what is behind the place, the path ends there.
+void Finder::cutClosedPaths() {
+  std::vector<int> cut;
+  for (size_t i = 0; i < line.size(); i++) if (line[i] && closed[i]) cut.push_back((int)i);
+  if (cut.empty()) return;
+  for (int i : cut) line[i] = anchor[i] = 0;
+  std::vector<uint8_t> reached(line.size(), 0);
+  std::vector<int> stack { start };
+  reached[start] = 1;
+  while (!stack.empty()) {
+    int c = stack.back();
+    stack.pop_back();
+    for (int d : d8) if (line[c + d] && !reached[c + d]) { reached[c + d] = 1; stack.push_back(c + d); }
+  }
+  std::map<int, bool> seen;
+  for (int first : cut) {
+    if (seen.count(first)) continue;
+    seen[first] = true;
+    std::vector<int> group { first }, ends;
+    bool behind = false;                           // something is behind this place only
+    for (size_t k = 0; k < group.size(); k++) for (int d : d8) {
+      int j = group[k] + d;
+      if (line[j]) {
+        if (!reached[j]) behind = true;
+        else if (std::find(ends.begin(), ends.end(), j) == ends.end()) ends.push_back(j);
+      } else if (!seen.count(j) && std::binary_search(cut.begin(), cut.end(), j)) {
+        seen[j] = true;
+        group.push_back(j);
+      }
+    }
+    if (behind || ends.size() == 1) for (int j : ends) anchor[j] = 1;
+  }
+  for (size_t i = 0; i < line.size(); i++) if (!reached[i]) line[i] = 0;
+  peel();
+}
+
 // The width of a room is not length (Chabert & Watson). A pocket beside a passage is a
 // passage of its own only if it is deeper than it is wide, measured halfway to its end.
 // Returns true for a pocket that is not, and marks it so that it is not tried again.
@@ -475,7 +567,7 @@ std::vector<int> Finder::pathToLine(int from) const {
       int j = i + d8[d];
       if (!cave[j]) continue;
       double r = std::max(0.5f, clearance[j]);
-      double c = cost + stepLength(d) / (r * r);
+      double c = cost + stepLength(d) / (r * r) + (closed[j] ? closedCost : 0);
       auto it = seen.find(j);
       if (it == seen.end() || c < it->second.first) { seen[j] = {c, i}; queue.push({c, j}); }
     }
@@ -653,7 +745,7 @@ void Finder::goAroundPillars() {
     for (size_t k = 0; k < part.cells.size(); k++) {
       int c = part.cells[k];
       double r = std::max(0.5f, clearance[c]);
-      part.cost += 1 / (r * r);
+      part.cost += 1 / (r * r) + (closed[c] ? closedCost : 0);
       for (int d : d8) {
         auto it = between.find(c + d);
         if (it != between.end() && it->second == sides && !seen.count(c + d)) {
@@ -1123,9 +1215,11 @@ Survey Finder::run(const Point& entranceSvg, const Point& direction) {
   computeClearance();
   removeNarrowParts(survey);
   applyPillarRule(survey);
+  closePlaces(survey);
   addBranches(survey);
-  if (!parameters.crossPillars) goAroundPillars();
+  if (!parameters.crossPillars || !parameters.noPath.empty()) goAroundPillars();
   peel();
+  cutClosedPaths();
   makeNetwork();
   splitIntoPassages(survey);
   if (survey.passages.empty()) throw UserError("found no tunnel at the entrance");

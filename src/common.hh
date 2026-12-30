@@ -28,6 +28,7 @@ struct Parameters {
   double minTunnelWidth = 0.4;   // MINTUNNELWIDTH, meters
   double pillarRule = 100.0;     // PILLARRULEMIN, percent; 0 turns the rule off
   bool crossPillars = false;     // lines may go over pillars that do not separate passages
+  std::vector<Point> noPath;     // places where no path may go, in SVG coordinates
   double roomRule = 100.0;       // ROOMRULEMIN, percent; 0 turns the rule off
   double stationDistance = 0;    // STATIONDISTANCE, meters; 0 measures along the middle line
   double minPillar = 0;          // rock islands smaller than this (m2) are left out

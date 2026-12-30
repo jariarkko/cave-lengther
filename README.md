@@ -6,6 +6,7 @@ It takes a 3D model of the cave and the location of the entrance. It uses
 [cave-outliner](https://github.com/jariarkko/cave-outliner) to make a 2D outline of the
 model, finds the tunnels in the outline, and produces
 
+* the total length of the cave described in the input,
 * a copy of the outline SVG with a colored line along the middle of every passage, the
   lengths in meters, and a summary table below the map, and
 * the same table as text, and optionally as a CSV file.
@@ -60,6 +61,7 @@ clockwise from up.
 | `--mintunnelwidth n` | MINTUNNELWIDTH in meters, see below. 0 means no limit | 0.4 |
 | `--pillar-rule-min n` | PILLARRULEMIN in percent, see below. 0 turns the pillar rule off | 100 |
 | `--cross-pillars` | Let the lines go over pillars that do not separate passages, instead of past them | off |
+| `--no-path x y` | No path may go through this place, see below. Can be given many times | |
 | `--room-rule-min n` | ROOMRULEMIN in percent, see below. 0 turns the room rule off | 100 |
 | `--stations n` | STATIONDISTANCE in meters, for example 50. Measures straight legs between stations, see below. 0 turns the station mode off | 0 |
 | `--minpillar n` | Pillars smaller than this many m² are ignored, and lines may go over them. By default all count as rock, since cave-outliner has already removed small holes (`--holethreshold`) | 0 |
@@ -77,7 +79,7 @@ clockwise from up.
 * Every tunnel is measured along its middle, from the point where it leaves the middle line
   of the tunnel it branches from, to the wall at its end.
 * The first tunnel is the main one, from the entrance to an end of the cave. Then come the
-  other tunnels that have an end, mostly longest first, and last the loops.
+  other tunnels that have an end, longest first, and last the loops.
 * At a branching point a tunnel goes on to the branch that is long, wide and straight ahead (see
   the algorithm below). The other branches are new tunnels.
 * A loop is a tunnel that leaves a known tunnel and comes back to a known tunnel. The
@@ -104,7 +106,7 @@ pixels wide is measured.
 ## Passages, segments and colors
 
 * A **passage** is one continuous length path. Passages are named P1, P2, P3 and so on,
-  and P1 is the main one.
+  and P1 is the main one that starts from the indicated entrance coordinates.
 * A passage is divided into **segments** at every point where another passage leaves it or
   joins it. The segments are named P1.1, P1.2 and so on, starting from the end that is nearer
   the entrance along the passage. A passage without such points has no separate segments and is just P2, for example.
@@ -159,6 +161,30 @@ Even if it does not count, the line goes past the pillar on one side and not ove
 The program lists every pillar, with its size, the widths beside it, and the decision. The article does not say
 how the widths are to be measured. Here each one is the average over the length of the pillar.
 
+## Places where no path may go
+
+Sometimes the person who knows the cave knows better than the program. `--no-path x y` says that no path goes through a
+place. The coordinates are those of the outline SVG, like in `--entrance`. The option can be given many times, once for each place.
+
+The program closes the cave at the place, from wall to wall (or pillar to pillar) in the direction where that is the shortest.
+So it is enough to give some point between the two walls, and it does not have to be on a line. Then
+
+* if the place is on one of many ways, such as between two pillars, that way is left out as a whole, from one branching
+  point to the next. If the pillar rule leaves only one way past a pillar, the line takes the open side.
+* if it is the only way to the parts behind it, the path ends there, and what is behind it is not measured.
+
+Everything else is found and measured as without the option. The program prints the width of the cave at each closed place, which
+shows if the wrong place was closed. A place that is not in the cave is an error. With `--cross-pillars`, the lines still do not go
+over the pillars beside a closed place.
+
+For example, this removes the short path between the two small pillars of Valentine cave, in an outline made with `--step 0.07`:
+
+    ./cave-lengther --step 0.07 --entrance 88 3309 up --pillar-rule-min 5 --no-path 922 1410 \
+        Lava-Beds-Valentine-map-plain.svg Lava-Beds-Valentine-lengths.svg
+
+The total is then 595.8 m, and 607.3 m without `--no-path`. Closing also the way on the left of them with `--no-path 814 1387`
+leaves one way past the two pillars, and 575.2 m.
+
 ## Rooms: Chabert and Watson's model
 
 Chabert and Watson [1] define the length of a cave as "continuous linear development". Every passage is
@@ -200,7 +226,7 @@ usually follow the slope of the floor.
 
 ## Algorithm
 
-1. **Outline** (`main.cc`). A 3D model is given to cave-outliner with the options `--label
+1. **Outline** (`main.cc`). If a 3D model is given to cave-outliner with the options `--label
    --borderline --nofill --step 0.3 --holethreshold 40`.
 
 2. **Cave or rock** (`outline.cc`). In a `--borderline` outline the lines connect the outermost
@@ -248,6 +274,9 @@ usually follow the slope of the floor.
    1 / distance to the wall² along it, the same measure that keeps the lines in the middle in step 7). Then the ends
    found in step 7 are connected again to the nearest line.
 
+   Places given with `--no-path` are taken into account here and in step 7 by making it very expensive to go over them. Lines that still
+   do so are then cut there, and their loose ends are removed up to the next branching point, unless something was only behind that place.
+
 9. **Walking the tunnels.** The lines form a network, where the crossings are branching points.
    The network is walked from the entrance towards the farthest end, by ways that are short and wide. At each branching point, every
    branch gets a score: its length to its farthest end × its average width × how straight ahead
@@ -287,13 +316,13 @@ a difference of 0.3 m.
 
 ![Straight lines](example/straight-lines.svg)
 
-The other cases cover bends, branches, a branch of a branch, a loop, widenings, pillars, rooms, a squeeze,
+The other cases cover bends, branches, a branch of a branch, a loop, widenings, pillars, rooms, closed places, a squeeze,
 a crack, tunnels at an angle, and the station mode. They accept a difference of 5% or 1 meter, since the
 rounding of sharp corners shortens a tunnel by up to about a meter per corner.
 
 ## Example: Valentine Cave, Lava Beds, California
 
-With the default settings and entrance `21 774 up`:
+With the default settings, an outline made with `--step 0.3`, and entrance `21 774 up`:
 
 | Passage | Length | Average width | Connection | Segments |
 |---|---|---|---|---|
@@ -316,21 +345,59 @@ Of the six pillars, the two small ones do not separate passages:
 | x=120 y=562 | 14.4 m | 6.3 + 2.7 = 9.0 m | yes |
 | x=39 y=726 | 14.0 m | 3.4 + 4.1 = 7.5 m | yes |
 
-How the settings change the result:
+### How the settings change the result
 
-| Options | Passages | Total |
-|---|---|---|
-| defaults | 6 | 563.9 m |
-| `--cross-pillars` | 6 | 563.2 m |
-| `--pillar-rule-min 0` | 7 | 584.7 m |
-| `--pillar-rule-min 200` | 4 | 506.0 m |
-| `--room-rule-min 0` | 6 | 563.9 m |
-| `--minnewtunnel 50` | 9 | 587.2 m |
-| `--minnewtunnel 0` | 11 | 594.7 m |
-| `--minnewtunnel 0 --room-rule-min 0` | 12 | 599.8 m |
-| `--stations 50` | 6 | 545.4 m |
-| `--stations 10` | 6 | 550.9 m |
-| `--stations 1` | 6 | 563.5 m |
+These are measured from an outline made with `--step 0.07`, with entrance `88 3309 up`. The first three lines are the
+published length, the shortest of these results, and the opinion of the person who scanned the cave:
+
+| | Options | Passages | Total |
+|---|---|---|---|
+| Published [2] | | | 498 m |
+| Minimal | `--pillar-rule-min 200` | 4 | 505.6 m |
+| **Scanner's opinion** | `--pillar-rule-min 5 --no-path 922 1410 --no-path 814 1387` | 7 | **575.2 m** |
+| Defaults | | 6 | 563.8 m |
+| All pillars separate, but no path between the two small ones | `--pillar-rule-min 5 --no-path 922 1410` | 8 | 595.8 m |
+| All pillars separate | `--pillar-rule-min 5` | 9 | 607.3 m |
+| No pillar rule | `--pillar-rule-min 0` | 8 | 595.8 m |
+| Lines may go over pillars | `--cross-pillars` | 6 | 562.9 m |
+| No room rule | `--room-rule-min 0` | 6 | 563.8 m |
+| Smaller side tunnels | `--minnewtunnel 50` | 9 | 586.3 m |
+| Even smaller ones | `--minnewtunnel 0` | 11 | 592.0 m |
+| The same without the room rule | `--minnewtunnel 0 --room-rule-min 0` | 12 | 597.3 m |
+| Straight legs between stations | `--stations 50` | 6 | 548.8 m |
+| | `--stations 10` | 6 | 549.7 m |
+| | `--stations 1` | 6 | 563.4 m |
+
+* The published length is the total of the accessible passages, 1,635 ft (498 m), according to the USGS [2]. How side passages
+  and pillars were counted there is not known.
+* The minimal one counts the side tunnels and both ways around the two large pillars in the middle of the cave, but only one way
+  past the other pillars, also the two near the entrance. There's a
+  7.6m (1.5%) difference to the published length. This difference
+  could be either due to the 3D model scan drift/inaccuracy, the
+  differences in counting the length through the geometric middle of
+  passages vs. actually measured station-to-station distances. Or even
+  just how far each scanner/surveyer took the measurements in the far
+  ends of the cave, such as in passage P2 which becomes increasingly
+  low in the end.
+* The scanner's opinion is based on how the cave feels when one is
+  there, i.e., what the scanner felt where the naturally separate
+  paths. The pillar at the beginning is big enough to
+  count, and so are the side tunnels. The two small pillars in the
+  middle of the cave could be counted as dividing the passage but the
+  scanner believed it would be more reasonable to consider the whole
+  area around passage segments P1.7, P1.8 and P6.2 as a room.
+  
+  The --no-path option was used to remove paths from one side of the
+  two pillars as well as from between the pillars. 
+  
+  In the breakdown area where passage P2 meets P5 and P1.9, the scanner believed
+  that the rock in the middle of the room was big enough to consider
+  both paths around it. Note that the 3D model may not be entirely
+  accurate in this area, in reality there's a larger area in the
+  middle that one can't pass. The passable paths are on the sides of
+  the room.
+  
+### The effect of the outline
 
 The size of the outline pixels matters little, when `--step` and `--entrance` are right for the outline. The
 same cave from an outline made with `--step 0.07`, with entrance `88 3309 up`, is 563.8 m, with the same passages.
@@ -338,9 +405,6 @@ A finer outline does show smaller pillars, though. This one has a pillar of 1.3 
 `--pillar-rule-min 0` it is measured around, so the results differ more: 595.8 m and 584.7 m.
 With a wrong `--step` not only the lengths but also the passages change, because all limits are
 in meters. The program prints the size of the outline in meters, which shows such a mistake.
-
-The accessible passages of the cave are 1,635 ft (498 m) according to the USGS [2]. How side passages and
-pillars were counted there is not known.
 
 ## References
 

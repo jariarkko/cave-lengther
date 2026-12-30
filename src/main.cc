@@ -44,6 +44,8 @@ const char* usage =
   "                         of their combined width. 0 turns the rule off\n"
   "  --cross-pillars        Let the lines go over pillars that do not separate passages.\n"
   "                         By default they go past them on one side\n"
+  "  --no-path x y          No path may go through this place, given in the coordinates of\n"
+  "                         the outline. Can be given many times\n"
   "  --room-rule-min n      ROOMRULEMIN, percent (default 100). A pocket is a passage and\n"
   "                         not the width of a room if its depth is at least this much of\n"
   "                         its width. 0 turns the rule off\n"
@@ -124,6 +126,12 @@ Options parseOptions(int argc, char** argv) {
     else if (a == "--mintunnelwidth") o.parameters.minTunnelWidth = notNegative();
     else if (a == "--pillar-rule-min") o.parameters.pillarRule = notNegative();
     else if (a == "--cross-pillars") o.parameters.crossPillars = true;
+    else if (a == "--no-path") {
+      Point p;
+      p.x = number(next(), a);
+      p.y = number(next(), a);
+      o.parameters.noPath.push_back(p);
+    }
     else if (a == "--room-rule-min") o.parameters.roomRule = notNegative();
     else if (a == "--stations") o.parameters.stationDistance = notNegative();
     else if (a == "--minpillar") o.parameters.minPillar = notNegative();
@@ -267,6 +275,9 @@ void report(const Survey& s, const Outline& outline, const Options& o) {
              p.width1 + p.width2, p.separates ? "separate" : "not separate");
     }
     printf("\n");
+  }
+  for (const ClosedPlace& c : s.closed) {
+    printf("No path through x=%.0f y=%.0f, where the cave is %.1f m wide\n", c.at.x, c.at.y, c.width);
   }
   if (s.ignoredRooms) printf("Room widths not counted: %d\n", s.ignoredRooms);
   if (s.ignoredLoops) printf("Ways around pillars too small to count: %d\n", s.ignoredLoops);

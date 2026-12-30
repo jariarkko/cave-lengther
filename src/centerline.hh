@@ -42,12 +42,19 @@ struct Pillar {
   double ratio() const { return size / std::max(width1 + width2, 1e-9); }
 };
 
+// A place where no path may go (--no-path)
+struct ClosedPlace {
+  Point at;                      // in SVG coordinates
+  double width = 0;              // of the passage there, meters
+};
+
 struct Survey {
   std::vector<Passage> passages;
   double total = 0;              // meters
   Point entrance;                // where the measuring started, SVG coordinates
   double entranceMoved = 0;      // distance from the given entrance, meters
   std::vector<Pillar> pillars;   // when the pillar rule is used
+  std::vector<ClosedPlace> closed;
   int ignoredRooms = 0;          // pockets left out by the room rule
   int ignoredLoops = 0;          // ways around pillars that were too small to count
   double unreachedArea = 0;      // m2 of cave in the outline not connected to the entrance
