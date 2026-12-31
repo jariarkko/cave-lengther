@@ -246,6 +246,28 @@ usually follow the slope of the floor.
 
 ![Valentine cave with stations](example/Lava-Beds-Valentine-stations.svg)
 
+## How surveying programs count the length
+
+A survey made with a DistoX or a similar instrument consists of shots from one station to the next. The programs for
+such surveys add up the measured distances of these legs. They do not look at the shape of the passage, or calculate any middle line.
+
+* The distances are measured along the slope, so they are longer than the horizontal lengths here.
+* Splay shots, from a station to a wall, only describe the shape of the passage and do not count.
+* Legs marked as duplicate (a passage already surveyed) or surface do not count either, in the programs that have such marks.
+
+| Program | What it adds up |
+|---|---|
+| TopoDroid [9] | Legs between stations. Duplicate and surface legs are shown as separate sums. It also shows the horizontal ("plan") length of the legs |
+| SexyTopo [10] | All legs between stations |
+| PocketTopo [11] | Shows the length below the map. Shots without a "to" station are cross section measurements, not legs |
+| Survex [4] | All legs, except those marked as surface, duplicate or splay |
+| Therion [12, 13] | Legs of the cave, except those marked as surface, duplicate or splay |
+
+The result thus depends on the choices of the surveyor: whether both ways around a pillar were measured, whether there is a
+station in a side pocket, and what was marked as duplicate. In this program, the pillar rule, the room rule and the other limits make these choices. The
+station mode is the closest to such a survey, but its legs are horizontal, and it places the stations by a rule and not by what is
+practical in the cave.
+
 ## Algorithm
 
 1. **Outline** (`main.cc`). If a 3D model is given to cave-outliner with the options `--label
@@ -472,3 +494,14 @@ Other ways to look at cave length:
    [Article](https://link.springer.com/doi/10.1007/BF00899743).
 8. *Canada's Longest Caves*, [notes on the list](https://cancaver.ca/longdeep/readme.htm). The length also depends on
    how thoroughly side passages are surveyed.
+
+How surveying programs count the length:
+
+9. *TopoDroid*, [features](https://sites.google.com/site/speleoapps/home/topodroid/topodroid-features). What is added up is from its
+   [source code](https://github.com/marcocorvi/topodroid) (`DataHelper.java`), read in December 2026.
+10. *SexyTopo*, [manual](https://richsmith.github.io/sexytopo/manual/). What is added up is from its
+    [source code](https://github.com/richsmith/sexytopo) (`SurveyStats.java`), read in December 2026.
+11. *PocketTopo manual*. [PDF](https://expo.survex.com/expofiles/documents/DistoX/PocketTopoManual.pdf).
+12. *Therion wiki*, [Cave lengths](https://therion.speleo.sk/wiki/cavelengths). Legs that are not on the surface count.
+13. *Therion mailing list*, [August 2020](https://mailman.speleo.sk/pipermail/therion/2020-August/008367.html). Duplicate and
+    splay legs do not add to the length.

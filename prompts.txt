@@ -214,3 +214,20 @@ A: The labels will be drawn so they show in Mac apps too.
 The fix is on your Mac: each label is now a white text with the colored one on top, with no dependence on paint-order. Run make and regenerate your SVG, then check in the Mac app that the labels show without clicking, since that can't be tested from here.
 
 
+23/ How do cave surveying apps calculate cave length? E.g., the one that works with DistoX?
+
+A: They all do the same simple thing: cave length is the sum of the measured distances of the survey legs between stations, as slope length, not horizontal. Nothing is interpolated or centerlined; the legs are the centerline. What varies is which legs are left out:
+
+Splays (shots from a station to a wall, taken by the DistoX for passage shape) never count. TopoDroid sorts downloaded shots into legs and splays automatically and lists length, depth and extent in its statistics, with shot flags for duplicate and surface legs. SexyTopo does the same, with the leg/splay split in its stats screen.
+Duplicate legs (re-surveyed stretches, loop checks) and surface legs are excluded by flag. Survex's cavern states this explicitly for its total, and Therion counts non-surface legs under the entrance survey and ignores duplicate and splay legs for length.
+PocketTopo shows length and depth at the bottom of the map view, where a shot with an empty "To" station is a cross section measurement rather than a leg.
+
+So the number depends on the surveyor's choices in the cave: where stations go, whether a loop around a pillar gets a leg on both sides, and whether a side pocket gets a station at all. That is why the published 498 m for Valentine is a station-to-station figure with unknown counting rules, while your tool measures the passage shape itself. The closest match in the tool is station mode (--stations), which gave 548.8 m.
+
+Sources: Survex cavern manual, Therion cave lengths, Therion list on flags, TopoDroid features, SexyTopo manual, PocketTopo manual, NSS note on cave length
+
+
+24/ Please add this to the README as well
+
+A: The README on your Mac now has a section "How surveying programs count the length", after the station mode section, with the sources in the references. One correction to my earlier answer after reading the apps' source code: TopoDroid does exclude duplicate and surface legs and also shows a horizontal length, which is the closest match to cave-lengther, but SexyTopo sums every leg between stations without excluding any. For PocketTopo only the manual was available, so the README says just what it says.
+
