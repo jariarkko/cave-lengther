@@ -33,7 +33,7 @@ const char* usage =
   "                         direction of the cave from it: up, down, left, right, or\n"
   "                         degrees clockwise from up. Required.\n"
   "  --step n               Meters per outline pixel; must be the --step that the\n"
-  "                         outline was made with (default 0.3)\n"
+  "                         outline was made with (default 0.07)\n"
   "  --multiplier n         The --multiplier the outline was made with (default 1)\n"
   "  --mintunnellen n       MINTUNNELLEN, meters (default 2)\n"
   "  --minnewtunnel n       MINNEWTUNNEL, percent (default 100)\n"

@@ -192,7 +192,7 @@ std::string drawSurvey(const std::string& svgText, const Outline& outline, const
   const double nameAt = left + 3 * size, lengthAt = left + 13 * size, widthAt = left + 19 * size, noteAt = left + 21 * size;
   const double right = left + 36 * size;
   const std::string bold = " font-weight=\"bold\"", toRight = " text-anchor=\"end\"";
-  double y = height + 1.5 * row;
+  double y = height + 2.5 * row;                     // with an empty line above
   auto rule = [&](double at) {
     drawing += "<line x1=\"" + format("%.1f\" y1=\"%.1f", left, at) + "\" x2=\"" + format("%.1f\" y2=\"%.1f", right, at) +
       "\" stroke=\"black\" stroke-width=\"" + format("%.2f", 0.06 * size) + "\" />\n";

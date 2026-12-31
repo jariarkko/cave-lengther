@@ -21,7 +21,7 @@ struct UserError : std::runtime_error {
 };
 
 struct Parameters {
-  double step = 0.3;             // meters per outline pixel (cave-outliner --step)
+  double step = 0.07;            // meters per outline pixel (cave-outliner --step)
   int multiplier = 1;            // SVG units per outline pixel (cave-outliner --multiplier)
   double minTunnelLen = 2.0;     // MINTUNNELLEN, meters
   double minNewTunnel = 100.0;   // MINNEWTUNNEL, percent
