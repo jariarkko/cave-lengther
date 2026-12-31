@@ -52,9 +52,11 @@ const char* usage =
   "  --stations n           STATIONDISTANCE, meters, for example 50. Measures straight legs\n"
   "                         between stations at most this far apart, instead of the\n"
   "                         middle line. 0 is off (default)\n"
-  "  --straight-where-possible\n"
-  "                         A segment is a straight line if that fits between its ends\n"
-  "                         without touching the walls or crossing pillars\n"
+  "  --straight-where-possible n\n"
+  "                         A segment is a straight line if that fits between its ends and\n"
+  "                         never gets closer to a wall or a pillar than this many percent\n"
+  "                         of the tunnel width, for example 10. With 0 it is enough that\n"
+  "                         the line does not touch them. At most 50. Off by default\n"
   "  --minpillar n          Ignore rock islands smaller than this, m2 (default 0,\n"
   "                         as cave-outliner has already removed small holes)\n"
   "  --csv file             Write the table of passages also to this file\n"
@@ -136,7 +138,10 @@ Options parseOptions(int argc, char** argv) {
       o.parameters.noPath.push_back(p);
     }
     else if (a == "--room-rule-min") o.parameters.roomRule = notNegative();
-    else if (a == "--straight-where-possible") o.parameters.straight = true;
+    else if (a == "--straight-where-possible") {
+      o.parameters.straightClearance = notNegative();
+      if (o.parameters.straightClearance > 50) throw UserError(a + " must be at most 50, which is the middle of the tunnel");
+    }
     else if (a == "--stations") o.parameters.stationDistance = notNegative();
     else if (a == "--minpillar") o.parameters.minPillar = notNegative();
     else if (a == "--holethreshold") o.holeThreshold = whole(notNegative());
@@ -266,12 +271,17 @@ void report(const Survey& s, const Outline& outline, const Options& o) {
     }
   }
   printf("%-8s %6.1f m\n\n", "Total", s.total);
-  if (o.parameters.straight) {
-    std::string names;
+  if (o.parameters.straightClearance >= 0) {
+    std::string straight, close;       // with the distance to the rock, percent of the tunnel width
     for (const Passage& p : s.passages) for (size_t i = 0; i < p.segments.size(); i++) {
-      if (p.segments[i].straight) names += " " + p.segmentName(i);
+      const Segment& g = p.segments[i];
+      char text[60];
+      snprintf(text, sizeof text, " %s (%.1f%%)", p.segmentName(i).c_str(), g.straightShare);
+      if (g.straight) straight += text; else if (g.straightShare >= 0) close += text;
     }
-    printf("Straight segments:%s\n\n", names.empty() ? " none" : names.c_str());
+    printf("Straight segments, and how close to rock they get:%s\n", straight.empty() ? " none" : straight.c_str());
+    if (!close.empty()) printf("Not straight, as they would get too close to rock:%s\n", close.c_str());
+    printf("\n");
   }
   if (o.parameters.stationDistance > 0) {
     size_t legs = 0;

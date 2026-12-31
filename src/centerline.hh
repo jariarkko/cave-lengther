@@ -12,7 +12,10 @@ struct Segment {
   size_t first = 0;              // indexes to the line of the passage
   size_t last = 0;
   double length = 0;             // meters
-  bool straight = false;         // replaced by a straight line (--straight-where-possible)
+  // With --straight-where-possible:
+  bool straight = false;         // replaced by a straight line
+  double straightShare = -1;     // how close to rock the straight line gets, percent of the
+                                 // tunnel width; negative if it does not fit at all
 };
 
 // One continuous length path

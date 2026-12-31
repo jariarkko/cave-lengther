@@ -94,7 +94,7 @@ private:
   void splitIntoPassages(Survey& survey);
   void splitIntoSegments(Survey& survey) const;
   bool canSee(const Point& from, const Point& to) const;
-  bool fitsStraight(const std::vector<Point>& line, const Segment& s) const;
+  double straightShare(const std::vector<Point>& line, const Segment& s) const;
   void straighten(Survey& survey) const;
   void placeStations(Survey& survey) const;
 };
@@ -1155,20 +1155,28 @@ bool Finder::canSee(const Point& from, const Point& to) const {
   return true;
 }
 
-// True if a segment can be replaced by a straight line between its ends: the line does not touch
-// the walls, and there is no rock between it and the segment, that is, it does not go past a
-// pillar on the other side.
-bool Finder::fitsStraight(const std::vector<Point>& line, const Segment& s) const {
-  if (!canSee(line[s.first], line[s.last])) return false;
+// How close to the walls and pillars a straight line between the ends of a segment gets, in percent
+// of the tunnel width at that place. Negative if the line does not fit: it touches rock, or there is
+// rock between it and the segment, that is, it goes past a pillar on the other side.
+double Finder::straightShare(const std::vector<Point>& line, const Segment& s) const {
+  if (!canSee(line[s.first], line[s.last])) return -1;
   std::vector<Point> area;                       // the area between the two, in cells
   for (size_t i = s.first; i <= s.last; i++) area.push_back(toCell(outline.toPixel(line[i])));
   const Point a = area.front(), b = area.back();
   double length = distance(a, b);
+  double least = 50;                             // the middle line is half the width from the walls
   // The ends may be at a wall, elsewhere there has to be a cell between the line and the rock
   for (double t = 3; t < length - 3; t += 0.5) {
     int x = (int)std::lround(a.x + (b.x - a.x) * t / length);
     int y = (int)std::lround(a.y + (b.y - a.y) * t / length);
-    for (int d : d8) if (!cave[(size_t)y * w + x + d]) return false;
+    size_t c = (size_t)y * w + x;
+    for (int d : d8) if (!cave[c + d]) return -1;
+    // The tunnel width here is the one at the nearest point of the middle line
+    const Point at { (double)x, (double)y };
+    const Point* middle = &area.front();
+    for (const Point& p : area) if (distance(p, at) < distance(*middle, at)) middle = &p;
+    double width = 2 * clearance[(size_t)std::lround(middle->y) * w + (size_t)std::lround(middle->x)];
+    if (width > 0) least = std::min(least, 100 * clearance[c] / width);
   }
   double top = a.y, bottom = a.y;
   for (const Point& p : area) { top = std::min(top, p.y); bottom = std::max(bottom, p.y); }
@@ -1183,11 +1191,11 @@ bool Finder::fitsStraight(const std::vector<Point>& line, const Segment& s) cons
     for (size_t i = 0; i + 1 < borders.size(); i += 2) {
       for (int x = (int)std::ceil(borders[i]); x <= (int)std::floor(borders[i + 1]); x++) {
         Point c { (double)x, (double)y };
-        if (!cave[(size_t)y * w + x] && distance(c, a) > 3 && distance(c, b) > 3) return false;
+        if (!cave[(size_t)y * w + x] && distance(c, a) > 3 && distance(c, b) > 3) return -1;
       }
     }
   }
-  return true;
+  return least;
 }
 
 // Replaces by straight lines those segments where that is possible. The ends stay in place.
@@ -1200,7 +1208,8 @@ void Finder::straighten(Survey& survey) const {
     for (Segment& s : p.segments) {
       size_t firstPoint = line.size() - 1;
       const Point a = p.line[s.first], b = p.line[s.last];
-      s.straight = fitsStraight(p.line, s);
+      s.straightShare = straightShare(p.line, s);
+      s.straight = s.straightShare >= parameters.straightClearance;
       if (s.straight) {
         s.length = distance(a, b) * unit;
         int points = std::max(1, (int)(s.length / cell));   // a point in every cell
@@ -1291,7 +1300,7 @@ Survey Finder::run(const Point& entranceSvg, const Point& direction) {
   splitIntoPassages(survey);
   if (survey.passages.empty()) throw UserError("found no tunnel at the entrance");
   splitIntoSegments(survey);
-  if (parameters.straight) straighten(survey);
+  if (parameters.straightClearance >= 0) straighten(survey);
   if (parameters.stationDistance > 0) placeStations(survey);
   return survey;
 }

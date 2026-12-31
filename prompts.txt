@@ -191,7 +191,14 @@ Scanner's opinion	575.2 m	571.1 m
 One added rule: a straight line must pass each pillar on the same side as the middle line, so it never lands on another passage or crosses a --no-path closure.
 
 
-20/
+20/Great, thanks. Let's make an adjustment. Let's have that option take a percentage argument. That percentage, say 10%, means that the straight line is to be taken if the straight line never gets closer than 10% of the tunnel width to a tunnel wall or pillar. For instance, P5 is almost but not quite touching a pillar.
 
+A: The option will get a percentage argument for the minimum clearance from walls and pillars.
+
+The option now takes a required percentage, and with 10 your P5 example stays curved, since its straight line passed the pillar at only 2.5% of the tunnel width. Run make on your Mac to get it. Width means the local tunnel width, the maximum is 50, and the program prints how close each straight line gets so you can pick a number.
+
+Valentine, 0.07 outline	Off	0	10	20
+Defaults	563.8 m	561.2 m	561.2 m	562.6 m
+Scanner's opinion	575.2 m	571.1 m	572.6 m	574.0 m
 
 

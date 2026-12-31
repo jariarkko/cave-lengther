@@ -88,6 +88,7 @@ ROOM = cave([rect(0, -1, 40, 1), rect(12, -8, 28, 8)])
 # A winding tunnel, 8 m wide. The middle line goes 2 m to both sides, so one can still see
 # straight through it.
 WINDING = cave([lambda x, y: 0 <= x <= 40 and abs(y - 2 * math.sin(math.pi * x / 10)) <= 4])
+NEAR_ROCK = cave([rect(0, -8, 60, 8)], [rect(24, -8, 36, -1)])
 SIDE_PILLAR = cave([rect(0, -5, 50, 5)], [rect(21.5, 1, 28.5, 2)])
 CRACK = cave([rect(0, -2, 18, 2), rect(18, 0, 24, 0.1), rect(24, -2, 40, 2)])
 CASES = [
@@ -156,18 +157,22 @@ CASES = [
     Case("straight-lines-stations", cave([rect(0, -2.5, 50, 2.5), rect(39, 0, 41, 12.5)]), 50,
          [50, 12.5], {"P1": [40, 10]}, tolerance=0.3, options=["--stations", "20"]),
     # Straight where possible. In the winding tunnel it is, around the corner of the bend not.
-    Case("winding-straight", WINDING, 40, [40], tolerance=0.3, options=["--straight-where-possible"]),
-    Case("bend-not-straight", cave([TUNNEL, rect(36, -2, 40, 30)]), 50, [68], options=["--straight-where-possible"]),
+    Case("winding-straight", WINDING, 40, [40], tolerance=0.3, options=["--straight-where-possible", "0"]),
+    Case("bend-not-straight", cave([TUNNEL, rect(36, -2, 40, 30)]), 50, [68], options=["--straight-where-possible", "0"]),
     Case("straight-lines-straight", cave([rect(0, -2.5, 50, 2.5), rect(39, 0, 41, 12.5)]), 50,
-         [50, 12.5], {"P1": [40, 10]}, tolerance=0.3, options=["--straight-where-possible"]),
+         [50, 12.5], {"P1": [40, 10]}, tolerance=0.3, options=["--straight-where-possible", "0"]),
+    # Rock from one side of the tunnel comes 1 m from the middle. The tunnel is 9 m wide there, so that
+    # is 11% of the width, or down to 5% if an end of the straight line is up to a meter off the middle.
+    Case("near-rock-straight", NEAR_ROCK, 60, [60], tolerance=0.3, options=["--straight-where-possible", "4"]),
+    Case("near-rock-not-straight", NEAR_ROCK, 60, None, longer_than=60.8, options=["--straight-where-possible", "14"]),
     # A straight line would go over the first pillar. The second one is off the middle, and a straight
     # line would fit past it only on the side where the path is closed
     Case("short-pillar-not-straight", SHORT_PILLAR, 50, [51.7], tolerance=0.8, rock=(21.5, -1, 28.5, 1),
-         options=["--straight-where-possible"]),
+         options=["--straight-where-possible", "0"]),
     Case("no-path-not-straight", SIDE_PILLAR, 50, None, longer_than=50.8, closed=[(25, -2)],
-         rock=(21.5, -5, 28.5, 2), options=["--straight-where-possible"]),
+         rock=(21.5, -5, 28.5, 2), options=["--straight-where-possible", "0"]),
     Case("side-pillar-straight", SIDE_PILLAR, 50, [50], tolerance=0.3, closed=[(25, 4)],
-         rock=(21.5, 1, 28.5, 5), options=["--straight-where-possible"]),
+         rock=(21.5, 1, 28.5, 5), options=["--straight-where-possible", "0"]),
     # A 0.1 m wide crack leads on, but it is narrower than MINTUNNELWIDTH
     Case("crack", CRACK, 40, [18]),
     Case("crack-allowed", CRACK, 40, [40], options=["--mintunnelwidth", "0"]),
