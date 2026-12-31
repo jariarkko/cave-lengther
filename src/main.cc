@@ -52,6 +52,9 @@ const char* usage =
   "  --stations n           STATIONDISTANCE, meters, for example 50. Measures straight legs\n"
   "                         between stations at most this far apart, instead of the\n"
   "                         middle line. 0 is off (default)\n"
+  "  --straight-where-possible\n"
+  "                         A segment is a straight line if that fits between its ends\n"
+  "                         without touching the walls or crossing pillars\n"
   "  --minpillar n          Ignore rock islands smaller than this, m2 (default 0,\n"
   "                         as cave-outliner has already removed small holes)\n"
   "  --csv file             Write the table of passages also to this file\n"
@@ -133,6 +136,7 @@ Options parseOptions(int argc, char** argv) {
       o.parameters.noPath.push_back(p);
     }
     else if (a == "--room-rule-min") o.parameters.roomRule = notNegative();
+    else if (a == "--straight-where-possible") o.parameters.straight = true;
     else if (a == "--stations") o.parameters.stationDistance = notNegative();
     else if (a == "--minpillar") o.parameters.minPillar = notNegative();
     else if (a == "--holethreshold") o.holeThreshold = whole(notNegative());
@@ -262,6 +266,13 @@ void report(const Survey& s, const Outline& outline, const Options& o) {
     }
   }
   printf("%-8s %6.1f m\n\n", "Total", s.total);
+  if (o.parameters.straight) {
+    std::string names;
+    for (const Passage& p : s.passages) for (size_t i = 0; i < p.segments.size(); i++) {
+      if (p.segments[i].straight) names += " " + p.segmentName(i);
+    }
+    printf("Straight segments:%s\n\n", names.empty() ? " none" : names.c_str());
+  }
   if (o.parameters.stationDistance > 0) {
     size_t legs = 0;
     for (const Passage& p : s.passages) legs += p.stations.size() - 1;

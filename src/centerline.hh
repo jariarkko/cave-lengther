@@ -12,6 +12,7 @@ struct Segment {
   size_t first = 0;              // indexes to the line of the passage
   size_t last = 0;
   double length = 0;             // meters
+  bool straight = false;         // replaced by a straight line (--straight-where-possible)
 };
 
 // One continuous length path

@@ -94,6 +94,8 @@ private:
   void splitIntoPassages(Survey& survey);
   void splitIntoSegments(Survey& survey) const;
   bool canSee(const Point& from, const Point& to) const;
+  bool fitsStraight(const std::vector<Point>& line, const Segment& s) const;
+  void straighten(Survey& survey) const;
   void placeStations(Survey& survey) const;
 };
 
@@ -1153,6 +1155,71 @@ bool Finder::canSee(const Point& from, const Point& to) const {
   return true;
 }
 
+// True if a segment can be replaced by a straight line between its ends: the line does not touch
+// the walls, and there is no rock between it and the segment, that is, it does not go past a
+// pillar on the other side.
+bool Finder::fitsStraight(const std::vector<Point>& line, const Segment& s) const {
+  if (!canSee(line[s.first], line[s.last])) return false;
+  std::vector<Point> area;                       // the area between the two, in cells
+  for (size_t i = s.first; i <= s.last; i++) area.push_back(toCell(outline.toPixel(line[i])));
+  const Point a = area.front(), b = area.back();
+  double length = distance(a, b);
+  // The ends may be at a wall, elsewhere there has to be a cell between the line and the rock
+  for (double t = 3; t < length - 3; t += 0.5) {
+    int x = (int)std::lround(a.x + (b.x - a.x) * t / length);
+    int y = (int)std::lround(a.y + (b.y - a.y) * t / length);
+    for (int d : d8) if (!cave[(size_t)y * w + x + d]) return false;
+  }
+  double top = a.y, bottom = a.y;
+  for (const Point& p : area) { top = std::min(top, p.y); bottom = std::max(bottom, p.y); }
+  for (int y = (int)std::ceil(top); y <= (int)std::floor(bottom); y++) {
+    std::vector<double> borders;
+    for (size_t i = 0; i < area.size(); i++) {
+      const Point& p = area[i];
+      const Point& q = area[(i + 1) % area.size()];
+      if ((p.y <= y) != (q.y <= y)) borders.push_back(p.x + (q.x - p.x) * (y - p.y) / (q.y - p.y));
+    }
+    std::sort(borders.begin(), borders.end());
+    for (size_t i = 0; i + 1 < borders.size(); i += 2) {
+      for (int x = (int)std::ceil(borders[i]); x <= (int)std::floor(borders[i + 1]); x++) {
+        Point c { (double)x, (double)y };
+        if (!cave[(size_t)y * w + x] && distance(c, a) > 3 && distance(c, b) > 3) return false;
+      }
+    }
+  }
+  return true;
+}
+
+// Replaces by straight lines those segments where that is possible. The ends stay in place.
+void Finder::straighten(Survey& survey) const {
+  double unit = parameters.step / outline.multiplier;       // meters per SVG unit
+  survey.total = 0;
+  for (Passage& p : survey.passages) {
+    std::vector<Point> line { p.line.front() };
+    p.length = 0;
+    for (Segment& s : p.segments) {
+      size_t firstPoint = line.size() - 1;
+      const Point a = p.line[s.first], b = p.line[s.last];
+      s.straight = fitsStraight(p.line, s);
+      if (s.straight) {
+        s.length = distance(a, b) * unit;
+        int points = std::max(1, (int)(s.length / cell));   // a point in every cell
+        for (int k = 1; k <= points; k++) {
+          double share = (double)k / points;
+          line.push_back({ a.x + (b.x - a.x) * share, a.y + (b.y - a.y) * share });
+        }
+      } else {
+        line.insert(line.end(), p.line.begin() + s.first + 1, p.line.begin() + s.last + 1);
+      }
+      s.first = firstPoint;
+      s.last = line.size() - 1;
+      p.length += s.length;
+    }
+    p.line = line;
+    survey.total += p.length;
+  }
+}
+
 // Station mode: replaces the middle lines by straight legs between stations, as in a survey.
 // There is a station at both ends of every segment, and at the given distances along the
 // middle line between them. A leg that hits a wall is divided by a new station halfway.
@@ -1224,6 +1291,7 @@ Survey Finder::run(const Point& entranceSvg, const Point& direction) {
   splitIntoPassages(survey);
   if (survey.passages.empty()) throw UserError("found no tunnel at the entrance");
   splitIntoSegments(survey);
+  if (parameters.straight) straighten(survey);
   if (parameters.stationDistance > 0) placeStations(survey);
   return survey;
 }

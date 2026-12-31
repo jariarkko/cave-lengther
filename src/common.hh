@@ -31,6 +31,7 @@ struct Parameters {
   std::vector<Point> noPath;     // places where no path may go, in SVG coordinates
   double roomRule = 100.0;       // ROOMRULEMIN, percent; 0 turns the rule off
   double stationDistance = 0;    // STATIONDISTANCE, meters; 0 measures along the middle line
+  bool straight = false;         // --straight-where-possible: straight segments where they fit
   double minPillar = 0;          // rock islands smaller than this (m2) are left out
 };
 

@@ -176,3 +176,22 @@ The README on your Mac now lists 498 m published, 505.6 m minimal, then your 575
 A: The image spacing and the switch of the README to the 0.07 step version will get done.
 
 Both changes are on your Mac. The image now has an empty text line above the table, and the README, examples and options use the 0.07 outline with entrance 88 3309 up. The default step is now 0.07 too, so a 0.3 outline needs an explicit --step 0.3. Run make in the cave-lengther folder to get the new version.
+
+
+19/ Let's add another option, --straight-where-possible. The idea is that a segment is drawn not in the middle smoothly if it can be drawn straight from the starting point to the ending point without touching the walls or crossing pillars. For instance, in our example cave P1.3 is such a segment. Add that to the table in README.md of how the different options influence the lengths.
+
+A: The --straight-where-possible option and its README table row will get done.
+
+The --straight-where-possible option is on your Mac, off by default. Run make to get it. On Valentine it straightens P1.3 as expected, plus P1.1, P1.5, P1.6 and P5.2, and the README table now has the results:
+
+Settings	Without	With
+Defaults	563.8 m	561.2 m
+Scanner's opinion	575.2 m	571.1 m
+
+One added rule: a straight line must pass each pillar on the same side as the middle line, so it never lands on another passage or crosses a --no-path closure.
+
+
+20/
+
+
+

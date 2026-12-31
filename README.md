@@ -64,6 +64,7 @@ clockwise from up.
 | `--no-path x y` | No path may go through this place, see below. Can be given many times | |
 | `--room-rule-min n` | ROOMRULEMIN in percent, see below. 0 turns the room rule off | 100 |
 | `--stations n` | STATIONDISTANCE in meters, for example 50. Measures straight legs between stations, see below. 0 turns the station mode off | 0 |
+| `--straight-where-possible` | A segment is a straight line, if that fits between its ends without touching walls or crossing pillars, see below | off |
 | `--minpillar n` | Pillars smaller than this many m² are ignored, and lines may go over them. By default all count as rock, since cave-outliner has already removed small holes (`--holethreshold`) | 0 |
 | `--csv file` | Write the table also as a CSV file. A passage row has an empty segment column | |
 | `--fontsize n` | Size of the length labels | 9 × multiplier |
@@ -205,6 +206,20 @@ In the article, whether a room belongs to a passage depends on how the cave was 
 not tell that, so comparing depth with width is this program's own approximation. The article uses a similar
 comparison for deciding if an open space at an entrance is a part of the cave.
 
+## Straight segments
+
+By default a segment follows the middle of the tunnel. With `--straight-where-possible` it is a straight line from its
+starting point to its ending point, if such a line does not touch the walls or cross a pillar. This changes both the
+drawing and the length.
+
+* The segment is either straight as a whole or not changed at all. The ends stay where they are.
+* The line has to go past the pillars on the same side as the middle line does. Otherwise it could end up on top of
+  another passage, or go through a place closed with `--no-path`.
+* With `--cross-pillars` the line may cross pillars that do not separate passages.
+
+The program lists the segments that became straight. In Valentine cave, with the default settings, they are P1.1, P1.3, P1.5, P1.6
+and P5.2. The option can be used together with `--stations`, which then divides the other segments into legs.
+
 ## Station mode
 
 By default the length is measured along the middle line, which follows every bend. A survey made in a cave
@@ -290,7 +305,11 @@ usually follow the slope of the floor.
    are smoothed over about a quarter of the tunnel width before measuring and drawing, less where the line would otherwise touch a wall. Finally each passage is cut into segments at the points where the
    other passages start from it or end at it.
 
-11. **Stations**, only with `--stations`. Each segment is replaced by straight legs between points of its line, as explained
+11. **Straight segments**, only with `--straight-where-possible`. The straight line between the ends of each segment is checked in steps of
+    half a cell. It has to stay in the cave, with at least one cell between it and the rock, except right at its ends. There also may not be
+    any rock in the area between it and the middle line, because that would be a pillar that they pass on different sides.
+
+12. **Stations**, only with `--stations`. Each segment is replaced by straight legs between points of its line, as explained
     above. A leg is checked by going along it in steps of half a cell, and it has to stay in the cave all the way.
 
 ## Accuracy
@@ -317,7 +336,7 @@ a difference of 0.3 m.
 ![Straight lines](example/straight-lines.svg)
 
 The other cases cover bends, branches, a branch of a branch, a loop, widenings, pillars, rooms, closed places, a squeeze,
-a crack, tunnels at an angle, and the station mode. They accept a difference of 5% or 1 meter, since the
+a crack, tunnels at an angle, straight segments, and the station mode. They accept a difference of 5% or 1 meter, since the
 rounding of sharp corners shortens a tunnel by up to about a meter per corner.
 
 ## Example: Valentine Cave, Lava Beds, California
@@ -368,6 +387,8 @@ published length, the shortest of these results, and the opinion of the person w
 | Smaller side tunnels | `--minnewtunnel 50` | 9 | 586.3 m |
 | Even smaller ones | `--minnewtunnel 0` | 11 | 592.0 m |
 | The same without the room rule | `--minnewtunnel 0 --room-rule-min 0` | 12 | 597.3 m |
+| Straight segments where possible | `--straight-where-possible` | 6 | 561.2 m |
+| Scanner's opinion with straight segments | `--pillar-rule-min 5 --no-path 922 1410 --no-path 814 1387 --straight-where-possible` | 7 | 571.1 m |
 | Straight legs between stations | `--stations 50` | 6 | 548.8 m |
 | | `--stations 10` | 6 | 549.7 m |
 | | `--stations 1` | 6 | 563.4 m |
