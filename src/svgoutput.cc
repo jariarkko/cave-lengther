@@ -183,8 +183,10 @@ std::string drawSurvey(const std::string& svgText, const Outline& outline, const
         format("%.1f\" y2=\"%.1f", anchor.x, anchor.y) + "\" stroke=\"" + color +
         "\" stroke-width=\"" + format("%.1f", 0.4 * m) + "\" />\n";
     }
-    drawing += textAt(best.x1, best.y2 - 0.15 * fontSize, label, fontSize, color,
-                      " stroke=\"white\" stroke-width=\"" + format("%.1f", fontSize / 4) + "\" paint-order=\"stroke\"");
+    // The white edge is a separate text under the label, since not all programs know paint-order
+    drawing += textAt(best.x1, best.y2 - 0.15 * fontSize, label, fontSize, "white",
+                      " stroke=\"white\" stroke-linejoin=\"round\" stroke-width=\"" + format("%.1f", fontSize / 4) + "\"");
+    drawing += textAt(best.x1, best.y2 - 0.15 * fontSize, label, fontSize, color, "");
   }
 
   // The table goes below the outline

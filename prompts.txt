@@ -202,3 +202,15 @@ Defaults	563.8 m	561.2 m	561.2 m	562.6 m
 Scanner's opinion	575.2 m	571.1 m	572.6 m	574.0 m
 
 
+21/ Is there some reason why on the Mac OS Graphic application (the new version that just appeared) that the texts about specific segments in the cave drawing are not visible unless I click with my mouse on top of roughly where the texts are likely to be at? Then they become visible. On the browser the SVG displays completely.
+
+A: Most likely yes. Each label is drawn with a white outline stroke a quarter of the font size wide, and relies on the SVG paint-order attribute to put that stroke behind the letters. Browsers honor paint-order, but Apple's own SVG renderer, used by Preview, Quick Look and many Mac apps, ignores it and paints the stroke on top, so the white halo covers the red letters. Clicking probably makes the app redraw through a different path where the text shows. The robust fix is to draw each label twice, a white-stroked copy first and the colored text on top, which looks the same everywhere. Say the word and I'll make that change.
+
+
+22/ Do that. Thanks.
+
+A: The labels will be drawn so they show in Mac apps too.
+
+The fix is on your Mac: each label is now a white text with the colored one on top, with no dependence on paint-order. Run make and regenerate your SVG, then check in the Mac app that the labels show without clicking, since that can't be tested from here.
+
+
