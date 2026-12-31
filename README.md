@@ -37,12 +37,12 @@ The input file is never changed.
 
 For example, from an outline:
 
-    ./cave-lengther --step 0.3 --entrance 21 774 up \
+    ./cave-lengther --step 0.07 --entrance 88 3309 up \
         Lava-Beds-Valentine-map-plain.svg Lava-Beds-Valentine-lengths.svg
 
 Or from the 3D model, keeping also the plain outline:
 
-    ./cave-lengther --step 0.3 --holethreshold 40 --entrance 21 774 up \
+    ./cave-lengther --step 0.07 --holethreshold 40 --entrance 88 3309 up \
         --outline Lava-Beds-Valentine-map-plain.svg \
         Lava-Beds-Valentine-3D-STL.stl Lava-Beds-Valentine-lengths.svg
 
@@ -54,7 +54,7 @@ clockwise from up.
 | Option | Meaning | Default |
 |---|---|---|
 | `--entrance x y dir` | Entrance and the direction of the cave from it. Required | |
-| `--step n` | Meters per outline pixel. **Must be the same `--step` that the outline was made with**, since the SVG does not tell its scale | 0.3 |
+| `--step n` | Meters per outline pixel. **Must be the same `--step` that the outline was made with**, since the SVG does not tell its scale | 0.07 |
 | `--multiplier n` | The `--multiplier` the outline was made with | 1 |
 | `--mintunnellen n` | MINTUNNELLEN in meters, see below | 2 |
 | `--minnewtunnel n` | MINNEWTUNNEL in percent, see below | 100 |
@@ -100,8 +100,8 @@ unless there is another way there. The program tells the area that was left out 
 more than 1 m².
 
 The width is known only as accurately as the outline shows it, which is about one pixel (one
-`--step`). With a step of 0.3 m, a crack one pixel wide is left out by default, and one that is two
-pixels wide is measured.
+`--step`). With a step of 0.07 m, the default limit of 0.4 m is about six pixels: a crack 0.35 m wide is
+left out, and one that is 0.4 m wide is measured.
 
 ## Passages, segments and colors
 
@@ -227,7 +227,7 @@ usually follow the slope of the floor.
 ## Algorithm
 
 1. **Outline** (`main.cc`). If a 3D model is given to cave-outliner with the options `--label
-   --borderline --nofill --step 0.3 --holethreshold 40`.
+   --borderline --nofill --step 0.07 --holethreshold 40`.
 
 2. **Cave or rock** (`outline.cc`). In a `--borderline` outline the lines connect the outermost
    pixels of the cave. The lines are drawn back on a pixel matrix, which they divide into areas.
@@ -322,32 +322,36 @@ rounding of sharp corners shortens a tunnel by up to about a meter per corner.
 
 ## Example: Valentine Cave, Lava Beds, California
 
-With the default settings, an outline made with `--step 0.3`, and entrance `21 774 up`:
+With the default settings, an outline made with `--step 0.07`, and entrance `88 3309 up`:
 
 | Passage | Length | Average width | Connection | Segments |
 |---|---|---|---|---|
-| P1 | 351.1 m | 6.4 m | main passage | 9 |
-| P2 | 75.7 m | 4.5 m | from P1 | |
-| P3 | 30.1 m | 4.3 m | from P1, loops back to it | |
-| P4 | 27.8 m | 2.8 m | from P1, loops back to it | |
-| P5 | 53.7 m | 3.6 m | from P1, loops back to it | 2 |
-| P6 | 25.5 m | 2.0 m | from P5, loops to P1 | |
-| **Total** | **563.9 m** | | | |
+| P1 | 350.3 m | 6.1 m | main passage | 9 |
+| P2 | 76.0 m | 4.4 m | from P1 | |
+| P3 | 30.4 m | 4.3 m | from P1, loops back to it | |
+| P4 | 27.8 m | 2.7 m | from P1, loops back to it | |
+| P5 | 53.8 m | 3.4 m | from P1, loops back to it | 2 |
+| P6 | 25.6 m | 1.8 m | from P5, loops to P1 | |
+| **Total** | **563.8 m** | | | |
 
-Of the six pillars, the two small ones do not separate passages:
+Of the seven pillars, the three small ones do not separate passages:
 
 | Pillar | Size | Passages beside it | Separates |
 |---|---|---|---|
-| x=224 y=325 | 3.6 m | 5.5 + 8.0 = 13.6 m | no |
-| x=207 y=332 | 3.7 m | 7.4 + 9.1 = 16.5 m | no |
-| x=197 y=393 | 21.8 m | 7.1 + 3.3 = 10.5 m | yes |
-| x=193 y=433 | 27.7 m | 3.6 + 2.9 = 6.4 m | yes |
-| x=120 y=562 | 14.4 m | 6.3 + 2.7 = 9.0 m | yes |
-| x=39 y=726 | 14.0 m | 3.4 + 4.1 = 7.5 m | yes |
+| x=1060 y=985 | 1.3 m | 7.1 + 6.4 = 13.5 m | no |
+| x=959 y=1391 | 3.8 m | 4.8 + 8.0 = 12.8 m | no |
+| x=886 y=1422 | 4.0 m | 6.4 + 8.1 = 14.5 m | no |
+| x=841 y=1681 | 22.0 m | 7.0 + 3.2 = 10.1 m | yes |
+| x=827 y=1855 | 28.0 m | 3.5 + 2.7 = 6.2 m | yes |
+| x=512 y=2409 | 14.6 m | 6.1 + 2.6 = 8.7 m | yes |
+| x=166 y=3110 | 14.1 m | 3.3 + 4.0 = 7.3 m | yes |
+
+The pictures in this file were made with these settings and `--fontsize 30`, since the default text is small in
+an outline this large.
 
 ### How the settings change the result
 
-These are measured from an outline made with `--step 0.07`, with entrance `88 3309 up`. The first three lines are the
+These are measured from the same outline. The first three lines are the
 published length, the shortest of these results, and the opinion of the person who scanned the cave:
 
 | | Options | Passages | Total |
@@ -400,9 +404,9 @@ published length, the shortest of these results, and the opinion of the person w
 ### The effect of the outline
 
 The size of the outline pixels matters little, when `--step` and `--entrance` are right for the outline. The
-same cave from an outline made with `--step 0.07`, with entrance `88 3309 up`, is 563.8 m, with the same passages.
-A finer outline does show smaller pillars, though. This one has a pillar of 1.3 m that is not in the coarser one, and with
-`--pillar-rule-min 0` it is measured around, so the results differ more: 595.8 m and 584.7 m.
+same cave from a coarser outline, made with `--step 0.3`, is 563.9 m, with the same passages.
+A coarser outline does miss the smallest pillars, though. The pillar of 1.3 m is not in that one, and with
+`--pillar-rule-min 0` there is nothing to measure around at that place, so the results differ more: 595.8 m and 584.7 m.
 With a wrong `--step` not only the lengths but also the passages change, because all limits are
 in meters. The program prints the size of the outline in meters, which shows such a mistake.
 

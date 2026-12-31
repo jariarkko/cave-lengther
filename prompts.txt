@@ -170,3 +170,9 @@ A: Got it, the README will use your new command with 575.2 m as the scanner's op
 
 The README on your Mac now lists 498 m published, 505.6 m minimal, then your 575.2 m with the new command and your reasons under the table. Worth a read to check the wording matches what you meant.
 
+
+18/ Please add one textline's worth of empty space between the cave bottom and the table at the end of the result image. Also, update all README text and examples and command line options to use the 0.07 step version rather than the 0.3 step version. Thanks.
+
+A: The image spacing and the switch of the README to the 0.07 step version will get done.
+
+Both changes are on your Mac. The image now has an empty text line above the table, and the README, examples and options use the 0.07 outline with entrance 88 3309 up. The default step is now 0.07 too, so a 0.3 outline needs an explicit --step 0.3. Run make in the cave-lengther folder to get the new version.
