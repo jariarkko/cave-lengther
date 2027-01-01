@@ -78,6 +78,10 @@ struct Options {
   double fontSize = 0;
 };
 
+// Reads a number given by the user.
+//   text: the number as text
+//   what: what the number is for, such as the name of the option; used in the error message
+//   Returns the number. Throws UserError if the text is not a number.
 double number(const std::string& text, const std::string& what) {
   char* end;
   double value = strtod(text.c_str(), &end);
@@ -85,6 +89,10 @@ double number(const std::string& text, const std::string& what) {
   return value;
 }
 
+// Reads a direction given by the user.
+//   text: up, down, left, right, or degrees clockwise from up
+//   Returns the direction as a vector of length 1, with y growing downwards as in an SVG. Throws UserError if the
+//   text is not a direction.
 Point parseDirection(const std::string& text) {
   if (text == "up") return {0, -1};
   if (text == "down") return {0, 1};
@@ -94,6 +102,9 @@ Point parseDirection(const std::string& text) {
   return { std::sin(angle), -std::cos(angle) };
 }
 
+// Reads the command line. With --help, prints the instructions and ends the program.
+//   argc, argv: the arguments of main()
+//   Returns the options, with default values for those not given. Throws UserError if there is something wrong in them.
 Options parseOptions(int argc, char** argv) {
   Options o;
   std::vector<std::string> files;
@@ -160,12 +171,18 @@ Options parseOptions(int argc, char** argv) {
   return o;
 }
 
+// Tells if a file is an SVG, based on its name.
+//   name: name of the file
+//   Returns true if the name ends with .svg, in small or capital letters.
 bool isSvg(const std::string& name) {
   std::string e = fs::path(name).extension().string();
   for (char& c : e) c = (char)tolower(c);
   return e == ".svg";
 }
 
+// Reads a whole file.
+//   name: name of the file
+//   Returns the contents. Throws UserError if the file cannot be read.
 std::string readFile(const std::string& name) {
   std::ifstream in(name, std::ios::binary);
   std::ostringstream text;
@@ -173,6 +190,9 @@ std::string readFile(const std::string& name) {
   return text.str();
 }
 
+// Writes a file, replacing an old one with the same name. Throws UserError if that does not succeed.
+//   name: name of the file
+//   text: the contents
 void writeFile(const std::string& name, const std::string& text) {
   std::ofstream out(name, std::ios::binary);
   out << text;
@@ -180,7 +200,8 @@ void writeFile(const std::string& name, const std::string& text) {
   if (!out) throw UserError("cannot write " + name);
 }
 
-// The input model or outline must never be overwritten
+// Makes sure that the input file exists and that no output would be written over it. Throws UserError otherwise.
+//   o: the options, which have the names of the files
 void protectInput(const Options& o) {
   if (!fs::exists(o.input)) throw UserError("cannot find " + o.input);
   for (const std::string& name : {o.output, o.csv, o.outline}) {
@@ -191,6 +212,10 @@ void protectInput(const Options& o) {
   }
 }
 
+// Finds the cave-outliner program.
+//   o: the options; the program given with --outliner is used if there is one
+//   program: how this program was started (argv[0]), for looking in the directory beside it
+//   Returns the path of cave-outliner. Throws UserError if it is not found.
 std::string findOutliner(const Options& o, const char* program) {
   if (!o.outliner.empty()) return o.outliner;
   std::error_code error;
@@ -203,6 +228,10 @@ std::string findOutliner(const Options& o, const char* program) {
   throw UserError("cannot find ../cave-outliner/cave-outliner; build it, or give its place with --outliner");
 }
 
+// Makes an outline of the 3D model with cave-outliner, and waits until it is ready. Throws UserError if that fails.
+//   o: the options, which have the name of the model and the settings of the outline
+//   outliner: path of cave-outliner
+//   outlineFile: name of the SVG file to make
 void runOutliner(const Options& o, const std::string& outliner, const std::string& outlineFile) {
   std::ostringstream step;
   step << o.parameters.step;
@@ -231,6 +260,10 @@ void runOutliner(const Options& o, const std::string& outliner, const std::strin
   if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) throw UserError("cave-outliner failed");
 }
 
+// Gets the outline of the cave, from the input file if it is an SVG, and otherwise by running cave-outliner.
+//   o: the options
+//   program: how this program was started (argv[0]), for finding cave-outliner
+//   Returns the text of the outline SVG. Throws UserError if there is no outline.
 std::string outlineOf(const Options& o, const char* program) {
   if (isSvg(o.input)) return readFile(o.input);
   std::string outliner = findOutliner(o, program);
@@ -253,8 +286,12 @@ std::string outlineOf(const Options& o, const char* program) {
   return text;
 }
 
+// Prints the results: the table of passages, the pillars, and what was not measured. Also writes the CSV file, if
+// one was asked for.
+//   s: the results
+//   outline: the outline, for printing its size
+//   o: the options
 void report(const Survey& s, const Outline& outline, const Options& o) {
-  // A wrong --step is easy to notice from this
   printf("The outline is %.0f x %.0f m, when one pixel is %g m\n",
          (outline.width - 2 * Outline::padding) * o.parameters.step,
          (outline.height - 2 * Outline::padding) * o.parameters.step, o.parameters.step);
@@ -329,6 +366,9 @@ void report(const Survey& s, const Outline& outline, const Options& o) {
 
 } // namespace
 
+// Measures a cave as told on the command line, and writes the results.
+//   argc, argv: the command line
+//   Returns 0 if everything went well, and 1 after an error, which is printed.
 int main(int argc, char** argv) {
   try {
     Options options = parseOptions(argc, argv);

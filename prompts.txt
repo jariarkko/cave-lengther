@@ -231,3 +231,12 @@ Sources: Survex cavern manual, Therion cave lengths, Therion list on flags, Topo
 
 A: The README on your Mac now has a section "How surveying programs count the length", after the station mode section, with the sources in the references. One correction to my earlier answer after reading the apps' source code: TopoDroid does exclude duplicate and surface legs and also shows a horizontal length, which is the closest match to cave-lengther, but SexyTopo sums every leg between stations without excluding any. For PocketTopo only the manual was available, so the README says just what it says.
 
+
+25/ Please go through the entire software, and place a comment before each function in a .cc file to explain the purpose of the function (what it does, not how), along the arguments it takes and the possible return value it returns. Thanks!
+
+A: The function comments for every .cc file will get done.
+
+Done. All 60 functions in the four .cc files on your Mac now have a comment saying what they do, their arguments with units, and what they return. Only comments changed, so the compiled program is identical. Lambdas inside functions were left without comments.
+
+
+

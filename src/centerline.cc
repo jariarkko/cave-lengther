@@ -37,6 +37,9 @@ struct Step { int edge; bool forward; };
 
 class Finder {
 public:
+  // Prepares the measuring of one cave.
+  //   o: the cave as a pixel matrix
+  //   p: the settings; both have to exist as long as the Finder does
   Finder(const Outline& o, const Parameters& p) : outline(o), parameters(p) {}
   Survey run(const Point& entranceSvg, const Point& direction);
 
@@ -61,12 +64,31 @@ private:
   std::vector<std::vector<int>> nodeEdges;
   std::vector<Edge> edges;
 
+  // Gives the place of a cell.
+  //   i: index of the cell
+  //   Returns its column and row.
   Point position(int i) const { return { (double)(i % w), (double)(i / w) }; }
+
+  // Gives the distance from a cell to its neighbour.
+  //   d: number of the neighbour, an index to d8
+  //   Returns the distance in cells.
   double stepLength(int d) const { return d % 2 ? M_SQRT2 : 1.0; }
+
+  // Tells how far something has to reach beyond a tunnel to be a new tunnel (MINTUNNELLEN and MINNEWTUNNEL).
+  //   width: average width of the tunnel, meters
+  //   Returns the distance in meters.
   double threshold(double width) const {      // meters
     return std::max(parameters.minTunnelLen, parameters.minNewTunnel / 100 * width);
   }
+
+  // Converts cell coordinates to outline pixel coordinates.
+  //   c: a point in cells
+  //   Returns the same point in pixels.
   Point toPixel(const Point& c) const { return { (c.x + 0.5) / scale - 0.5, (c.y + 0.5) / scale - 0.5 }; }
+
+  // Converts outline pixel coordinates to cell coordinates.
+  //   p: a point in pixels
+  //   Returns the same point in cells.
   Point toCell(const Point& p) const { return { (p.x + 0.5) * scale - 0.5, (p.y + 0.5) * scale - 0.5 }; }
 
   void makeGrid();
@@ -75,6 +97,10 @@ private:
   void computeClearance();
   void removeNarrowParts(Survey& survey);
   bool removable(int i) const;
+
+  // Tells if a cell is next to a center line.
+  //   i: index of the cell
+  //   Returns true if some of its eight neighbours is on a line.
   bool besideLine(int i) const {
     for (int d : d8) if (line[i + d]) return true;
     return false;
@@ -99,12 +125,17 @@ private:
   void placeStations(Survey& survey) const;
 };
 
+// Calculates the length of a line.
+//   p: the points of the line
+//   Returns the sum of the distances between successive points, in the units of the points.
 double lengthOf(const std::vector<Point>& p) {
   double sum = 0;
   for (size_t i = 1; i < p.size(); i++) sum += distance(p[i-1], p[i]);
   return sum;
 }
 
+// Makes the grid of cells that the other functions work on, from the pixels of the outline. Sets the size of the grid
+// and of a cell, and which cells are cave. Throws UserError if the outline is too large.
 void Finder::makeGrid() {
   // About 10 cm cells, but keep the grid at a manageable size
   scale = std::clamp((int)std::lround(parameters.step / 0.1), 1, 5);
@@ -121,6 +152,11 @@ void Finder::makeGrid() {
   std::copy(all, all + 8, d8);
 }
 
+// Finds the cell where the measuring starts, and leaves out of the cave what is behind the entrance or not connected
+// to it. Throws UserError if there is no cave near enough in the given direction.
+//   entranceSvg: the entrance given by the user, in SVG coordinates
+//   direction: direction of the cave from the entrance, a vector of length 1
+//   survey: gets the place of the entrance, how far it is from the given one, and the areas that were left out
 void Finder::placeEntrance(const Point& entranceSvg, const Point& direction, Survey& survey) {
   Point given = outline.toPixel(entranceSvg);
   Point found = given;
@@ -192,9 +228,11 @@ void Finder::placeEntrance(const Point& entranceSvg, const Point& direction, Sur
   cave = ahead;
 }
 
-// Distance from every cell to the nearest one that is set in the mask, in cells. This is
-// the exact Euclidean distance transform (Felzenszwalb & Huttenlocher), rows then columns.
+// Calculates how far every cell is from the nearest cell that is set in a mask.
+//   mask: one element per cell, not 0 for the cells to measure from
+//   Returns the distances in cells, one for each cell.
 std::vector<float> Finder::distanceFrom(const std::vector<uint8_t>& mask) const {
+  // This is the exact Euclidean distance transform (Felzenszwalb & Huttenlocher), rows then columns.
   std::vector<float> result(mask.size(), 0);
   const double big = 1e12;
   int longest = std::max(w, h);
@@ -232,6 +270,7 @@ std::vector<float> Finder::distanceFrom(const std::vector<uint8_t>& mask) const 
   return result;
 }
 
+// Updates the distance to the nearest wall for every cell. Has to be called after every change in the cave.
 void Finder::computeClearance() {
   std::vector<uint8_t> rock(cave.size());
   for (size_t i = 0; i < cave.size(); i++) rock[i] = !cave[i];
@@ -239,9 +278,11 @@ void Finder::computeClearance() {
   for (float& c : clearance) c = std::max(0.0f, c - 0.5f);    // to the edge of the rock cell, not its middle
 }
 
-// Leaves out cracks narrower than MINTUNNELWIDTH and everything behind them: only the
-// places that a disc of that width can be moved to from the entrance remain.
+// Leaves out of the cave the cracks that are narrower than MINTUNNELWIDTH, and everything that can be reached only through
+// them. Throws UserError if nothing is left.
+//   survey: gets the area that was left out
 void Finder::removeNarrowParts(Survey& survey) {
+  // Only the places that a disc of that width can be moved to from the entrance remain.
   if (parameters.minTunnelWidth <= 0) return;
   double radius = parameters.minTunnelWidth / 2 / cell - 1e-3;      // cells
   std::vector<uint8_t> fits(cave.size(), 0);         // the middle of the disc can be here
@@ -290,7 +331,9 @@ void Finder::removeNarrowParts(Survey& survey) {
   computeClearance();
 }
 
-// True if removing the cell from the line changes nothing about how the rest connects
+// Tells if a cell can be taken away from the center line without changing how the rest of the line is connected.
+//   i: index of the cell
+//   Returns true if it can.
 bool Finder::removable(int i) const {
   int crossings = 0;
   for (int k = 0; k < 8; k += 2) {
@@ -300,6 +343,8 @@ bool Finder::removable(int i) const {
   return crossings == 1;
 }
 
+// Makes the center line one cell wide, and takes away its loose ends. The cells that are marked as anchors stay, and
+// so do the ways between them and around the pillars.
 void Finder::peel() {
   typedef std::pair<float, int> Item;
   std::priority_queue<Item, std::vector<Item>, std::greater<Item>> queue;
@@ -318,7 +363,8 @@ void Finder::peel() {
   }
 }
 
-// Leaves a line around every pillar, and from the entrance to them
+// Makes the first center line of the cave: a line around every pillar, and from the entrance to them. If there are
+// no pillars, only the entrance is left.
 void Finder::findLoops() {
   line = cave;
   anchor.assign(cave.size(), 0);
@@ -326,10 +372,12 @@ void Finder::findLoops() {
   peel();
 }
 
-// Choppy's rule: a pillar separates two passages only if its largest dimension is greater
-// than the combined width of the passages. Other pillars are treated as if they were not
-// there. That makes the passages around them wider, so the rest are then judged again.
+// Decides which pillars separate passages (Choppy's rule), and takes the others away from the cave. Makes also the
+// center line around those that remain. The cave with all its pillars is kept in withPillars.
+//   survey: gets the list of pillars, with their sizes and the decisions
 void Finder::applyPillarRule(Survey& survey) {
+  // A pillar separates two passages only if its largest dimension is greater than the combined width of the passages.
+  // Taking others away makes the passages around them wider, so the rest are then judged again.
   withPillars = cave;
   while (true) {
     findLoops();
@@ -434,9 +482,11 @@ void Finder::applyPillarRule(Survey& survey) {
 
 const double closedCost = 1e9;   // of going over a closed cell; more than any other way costs
 
-// --no-path: closes the cave at the given places, from wall to wall where that is shortest.
-// The closed cells are not made rock, as that would make dead ends that look like tunnels.
+// Marks the places given with --no-path as closed, from wall to wall. Throws UserError if a place is not in the cave.
+//   survey: gets the list of the closed places, with the width of the cave at each
 void Finder::closePlaces(Survey& survey) {
+  // The place is closed in the direction where that is shortest. The closed cells are not made rock, as that
+  // would make dead ends that look like tunnels.
   closed.assign(cave.size(), 0);
   for (const Point& place : parameters.noPath) {
     Point at = toCell(outline.toPixel(place));
@@ -483,8 +533,8 @@ void Finder::closePlaces(Survey& survey) {
   closed[start] = 0;
 }
 
-// Takes away the paths that go through closed places. A way around a pillar goes away as a
-// whole. If there is no other way to what is behind the place, the path ends there.
+// Takes away the center lines that go through closed places. A way around a pillar goes away as a whole. If there is
+// no other way to what is behind the place, the line ends there.
 void Finder::cutClosedPaths() {
   std::vector<int> cut;
   for (size_t i = 0; i < line.size(); i++) if (line[i] && closed[i]) cut.push_back((int)i);
@@ -520,10 +570,13 @@ void Finder::cutClosedPaths() {
   peel();
 }
 
-// The width of a room is not length (Chabert & Watson). A pocket beside a passage is a
-// passage of its own only if it is deeper than it is wide, measured halfway to its end.
-// Returns true for a pocket that is not, and marks it so that it is not tried again.
+// Tells if a pocket beside a passage is only a part of the width of a room, and not a passage of its own (Chabert & Watson).
+//   away: how far each cell is beyond the passages found so far, in cells; if the pocket is a room, it is marked here
+//     so that it is not tried again
+//   tip: index of the cell at the far end of the pocket
+//   Returns true if the pocket is a part of a room.
 bool Finder::isRoom(std::vector<float>& away, int tip) const {
+  // A passage has to be deeper than it is wide, measured halfway to its end.
   if (parameters.roomRule <= 0) return false;
   float depth = away[tip], half = depth / 2;
   std::map<int, bool> seen { {tip, true} };
@@ -541,7 +594,9 @@ bool Finder::isRoom(std::vector<float>& away, int tip) const {
   return true;
 }
 
-// Way from a cell to the nearest center line, staying in the middle of the cave
+// Finds the way from a cell to the nearest center line, staying in the middle of the cave.
+//   from: index of the cell
+//   Returns the cells of the way, from the given cell to the first cell of the center line, or nothing if there is no way.
 std::vector<int> Finder::pathToLine(int from) const {
   typedef std::pair<double, int> Item;
   std::map<int, std::pair<double, int>> seen;   // cell -> cost, previous cell
@@ -577,9 +632,10 @@ std::vector<int> Finder::pathToLine(int from) const {
   return {};
 }
 
-// The farthest spot of a tunnel is usually a corner. Go back to where the line
-// is in the middle, and continue straight to the end wall from there.
+// Straightens the end of a tunnel, so that its line goes to the middle of the end wall and not to a corner.
+//   path: cells of the line, starting from the end of the tunnel; the line is changed if needed
 void Finder::tidyEnd(std::vector<int>& path) const {
+  // Goes back to where the line is in the middle, and continues straight to the end wall from there.
   size_t n = path.size();
   std::vector<double> along(n, 0);
   for (size_t i = 1; i < n; i++) along[i] = along[i-1] + distance(position(path[i-1]), position(path[i]));
@@ -610,7 +666,10 @@ void Finder::tidyEnd(std::vector<int>& path) const {
   path = extension;
 }
 
-// Average width in meters, leaving out the given distances (in cells) at the ends
+// Calculates the average width of a tunnel.
+//   path: cells of the center line of the tunnel
+//   skipStart, skipEnd: how much to leave out at the ends of the line, in cells
+//   Returns the width in meters. If nothing would be left, it is the average of the whole line, and 0 for an empty line.
 double Finder::widthAlong(const std::vector<int>& path, double skipStart, double skipEnd) const {
   std::vector<double> along(path.size(), 0);
   for (size_t i = 1; i < path.size(); i++) along[i] = along[i-1] + distance(position(path[i-1]), position(path[i]));
@@ -625,6 +684,9 @@ double Finder::widthAlong(const std::vector<int>& path, double skipStart, double
   return path.empty() ? 0 : sumAll / path.size();
 }
 
+// Finds the tunnels that have an end, and adds their center lines. They are the places that reach far enough beyond the
+// tunnels already known. The ends are collected in tips.
+//   survey: gets the number of pockets that were left out as parts of rooms
 void Finder::addBranches(Survey& survey) {
   typedef std::pair<float, int> Item;
   // How far each cell is beyond the tunnels so far, in cells, and which tunnel is nearest.
@@ -689,9 +751,8 @@ void Finder::addBranches(Survey& survey) {
   }
 }
 
-// The tunnels are now known, but where a pillar does not separate two passages, the line may
-// go over it. Draws the lines again with all pillars in place, past each such pillar on one
-// side only. The side that is longer or narrower is the one left out.
+// Draws the center lines again so that they do not go over any pillar. Puts back the pillars that do not separate passages;
+// the line goes past each of them on one side only, the one that is shorter and wider.
 void Finder::goAroundPillars() {
   std::vector<uint8_t> ignored(cave.size());
   bool any = false;
@@ -793,7 +854,7 @@ void Finder::goAroundPillars() {
   }
 }
 
-// Turns the line cells into nodes (ends and crossings) and edges between them
+// Makes a network of the center lines: nodes at the ends and crossings, and edges between them. The entrance is node 0.
 void Finder::makeNetwork() {
   std::vector<int> cells;
   for (size_t i = 0; i < line.size(); i++) if (line[i]) cells.push_back((int)i);
@@ -858,8 +919,11 @@ void Finder::makeNetwork() {
   }
 }
 
-// Even spacing, then Gaussian smoothing that keeps both ends in place. Where the smoothed
-// line would not be inside the cave, it is smoothed less.
+// Makes a line smooth, keeping its ends in place.
+//   in: the points of the line, at least one
+//   sigma: how much to smooth; the standard deviation of a Gaussian filter, in the units of the points
+//   inside: tells if a point is in the cave; the line is smoothed less where it would otherwise leave the cave
+//   Returns the new line, with about one unit between the points.
 std::vector<Point> smooth(const std::vector<Point>& in, double sigma, const std::function<bool(const Point&)>& inside) {
   std::vector<Point> even { in.front() };
   double carry = 0;
@@ -905,6 +969,9 @@ std::vector<Point> smooth(const std::vector<Point>& in, double sigma, const std:
   return out;
 }
 
+// Divides the network into passages: first the main one from the entrance, then the others that have an end, and last the loops.
+//   survey: gets the passages with their lines, lengths and widths, the total length, and the number of loops that
+//     were too small to count
 void Finder::splitIntoPassages(Survey& survey) {
   std::vector<int> ownerOf(nodes.size(), 0);       // tunnel that first passed each node
   std::vector<std::vector<Point>> lines;           // smoothed lines in cell coordinates
@@ -1113,7 +1180,8 @@ void Finder::splitIntoPassages(Survey& survey) {
   }
 }
 
-// Every passage is cut where another passage leaves it or joins it
+// Divides every passage into segments at the points where other passages leave it or join it.
+//   survey: the passages, which get their segments
 void Finder::splitIntoSegments(Survey& survey) const {
   double unit = parameters.step / outline.multiplier;       // meters per SVG unit
   for (Passage& p : survey.passages) {
@@ -1142,7 +1210,9 @@ void Finder::splitIntoSegments(Survey& survey) const {
   }
 }
 
-// True if the straight line between two points (SVG coordinates) stays in the cave
+// Tells if a straight line between two points stays in the cave. The ends themselves may be at a wall.
+//   from, to: the points, in SVG coordinates
+//   Returns true if it does.
 bool Finder::canSee(const Point& from, const Point& to) const {
   Point a = toCell(outline.toPixel(from)), b = toCell(outline.toPixel(to));
   double length = distance(a, b);
@@ -1155,9 +1225,11 @@ bool Finder::canSee(const Point& from, const Point& to) const {
   return true;
 }
 
-// How close to the walls and pillars a straight line between the ends of a segment gets, in percent
-// of the tunnel width at that place. Negative if the line does not fit: it touches rock, or there is
-// rock between it and the segment, that is, it goes past a pillar on the other side.
+// Tells how close to the walls and pillars a straight line between the ends of a segment gets.
+//   line: the line of the passage, in SVG coordinates
+//   s: the segment, a part of that line
+//   Returns the smallest distance as percent of the tunnel width at that place, at most 50. Negative if the straight line does
+//   not fit, because it touches rock or goes past a pillar on the other side than the segment.
 double Finder::straightShare(const std::vector<Point>& line, const Segment& s) const {
   if (!canSee(line[s.first], line[s.last])) return -1;
   std::vector<Point> area;                       // the area between the two, in cells
@@ -1198,7 +1270,8 @@ double Finder::straightShare(const std::vector<Point>& line, const Segment& s) c
   return least;
 }
 
-// Replaces by straight lines those segments where that is possible. The ends stay in place.
+// Replaces segments by straight lines where --straight-where-possible allows it. The ends of the segments stay in place.
+//   survey: the passages; their lines, segments and lengths, and the total length, are updated
 void Finder::straighten(Survey& survey) const {
   double unit = parameters.step / outline.multiplier;       // meters per SVG unit
   survey.total = 0;
@@ -1229,10 +1302,11 @@ void Finder::straighten(Survey& survey) const {
   }
 }
 
-// Station mode: replaces the middle lines by straight legs between stations, as in a survey.
-// There is a station at both ends of every segment, and at the given distances along the
-// middle line between them. A leg that hits a wall is divided by a new station halfway.
+// Station mode: replaces the lines of the passages by straight legs between stations, as in a survey.
+//   survey: the passages, which get their stations; their lines, segments and lengths, and the total length, are updated
 void Finder::placeStations(Survey& survey) const {
+  // There is a station at both ends of every segment, and at the given distances along the middle line between
+  // them. A leg that hits a wall is divided by a new station halfway.
   double unit = parameters.step / outline.multiplier;       // meters per SVG unit
   survey.total = 0;
   for (Passage& p : survey.passages) {
@@ -1284,6 +1358,10 @@ void Finder::placeStations(Survey& survey) const {
   }
 }
 
+// Does the whole measuring, one step after another.
+//   entranceSvg: the entrance, in SVG coordinates
+//   direction: direction of the cave from the entrance, a vector of length 1
+//   Returns the results. Throws UserError if the cave cannot be measured.
 Survey Finder::run(const Point& entranceSvg, const Point& direction) {
   Survey survey;
   makeGrid();
@@ -1307,6 +1385,12 @@ Survey Finder::run(const Point& entranceSvg, const Point& direction) {
 
 } // namespace
 
+// Finds the passages of a cave and measures them.
+//   outline: the cave as a pixel matrix
+//   entranceSvg: the entrance, in SVG coordinates
+//   direction: direction of the cave from the entrance, a vector of length 1
+//   parameters: the settings
+//   Returns the passages, their lengths, and what was left out. Throws UserError if the cave cannot be measured.
 Survey findPassages(const Outline& outline, const Point& entranceSvg, const Point& direction,
                    const Parameters& parameters) {
   return Finder(outline, parameters).run(entranceSvg, direction);

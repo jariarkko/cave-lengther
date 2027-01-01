@@ -11,14 +11,23 @@ namespace {
 
 struct Box { double x1, y1, x2, y2; };
 
+// Writes one or two numbers as text.
+//   pattern: printf pattern with a place for each number
+//   a, b: the numbers; b is not needed if the pattern has only one place
+//   Returns the text, at most 99 characters.
 std::string format(const char* pattern, double a, double b = 0) {
   char buffer[100];
   snprintf(buffer, sizeof buffer, pattern, a, b);
   return buffer;
 }
 
-// Drops points that are within "tolerance" of a straight line (Douglas-Peucker)
+// Leaves out points of a line that are not needed for showing its shape.
+//   in: the line
+//   a, b: indexes of the first and last point of the part to simplify
+//   tolerance: how far the result may be from the original line, in the units of the points
+//   out: the points that are needed are added here, except the first one (a)
 void simplify(const std::vector<Point>& in, size_t a, size_t b, double tolerance, std::vector<Point>& out) {
+  // Douglas-Peucker algorithm
   double worst = 0;
   size_t at = a;
   double len = distance(in[a], in[b]);
@@ -35,11 +44,19 @@ void simplify(const std::vector<Point>& in, size_t a, size_t b, double tolerance
   }
 }
 
+// Reads the width or height of an SVG.
+//   tag: the <svg ...> tag
+//   name: name of the attribute, "width" or "height"
+//   Returns the value, or 0 if the tag does not have the attribute.
 double sizeAttribute(const std::string& tag, const std::string& name) {
   size_t at = tag.find(" " + name + "=\"");
   return at == std::string::npos ? 0 : atof(tag.c_str() + at + name.size() + 3);
 }
 
+// Changes the width or height of an SVG. Does nothing if the tag does not have the attribute.
+//   tag: the <svg ...> tag, which is changed
+//   name: name of the attribute, "width" or "height"
+//   value: the new value, which is rounded up to a whole number
 void setSizeAttribute(std::string& tag, const std::string& name, double value) {
   size_t at = tag.find(" " + name + "=\"");
   if (at == std::string::npos) return;
@@ -47,15 +64,25 @@ void setSizeAttribute(std::string& tag, const std::string& name, double value) {
   tag.replace(at, tag.find('"', at) - at, format("%.0f", std::ceil(value)));
 }
 
+// Makes an SVG text element.
+//   x, y: start of the text on its baseline, in SVG coordinates
+//   text: the text to show
+//   size: font size in pixels
+//   color: color of the letters
+//   extra: more attributes for the element, starting with a space, or an empty string
+//   Returns the element as SVG text.
 std::string textAt(double x, double y, const std::string& text, double size, const std::string& color,
                    const std::string& extra) {
   return "<text x=\"" + format("%.1f\" y=\"%.1f", x, y) + "\" font-size=\"" + format("%.1f", size) +
     "px\" fill=\"" + color + "\"" + extra + ">" + text + "</text>\n";
 }
 
-// Two reds, two blues, two greens and so on. Each passage gets the first color not in use
-// yet, except that passages that meet do not get two shades of the same color.
+// Chooses a color for each passage. Passages have different colors as long as there are enough of them, and
+// passages that meet do not get two shades of the same color if that can be avoided.
+//   survey: the passages
+//   Returns the colors in the order of the passages, in the form #rrggbb.
 std::vector<std::string> chooseColors(const Survey& survey) {
+  // Two reds, two blues, two greens and so on. Each passage gets the first suitable color not in use yet.
   const std::vector<std::string> palette {
     "#c00000", "#1546c8", "#0a7a28", "#b35300", "#7a1fa2", "#007a87",      // dark shades
     "#f0506e", "#3f94ee", "#58a618", "#e08a00", "#c063d8", "#1fb0a8" };    // light shades, same order
@@ -81,6 +108,9 @@ std::vector<std::string> chooseColors(const Survey& survey) {
 
 } // namespace
 
+// Tells in words how a passage is connected to the others.
+//   p: the passage
+//   Returns for example "main passage" or "from P1, loops to P5".
 std::string describe(const Passage& p) {
   if (p.parent == 0) return "main passage";
   std::string text = "from P" + std::to_string(p.parent);
@@ -89,6 +119,12 @@ std::string describe(const Passage& p) {
   return text;
 }
 
+// Draws the results on the outline: the lines of the passages, their names and lengths, and a summary table below the map.
+//   svgText: text of the outline SVG
+//   outline: the same outline as a pixel matrix
+//   survey: the passages and their lengths
+//   fontSize: size of the length labels, in SVG units; the table is a little larger
+//   Returns the text of the new SVG. Throws UserError if svgText is not an SVG.
 std::string drawSurvey(const std::string& svgText, const Outline& outline, const Survey& survey, double fontSize) {
   size_t tagStart = svgText.find("<svg");
   size_t tagEnd = tagStart == std::string::npos ? tagStart : svgText.find('>', tagStart);

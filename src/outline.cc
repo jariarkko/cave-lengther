@@ -18,6 +18,10 @@ namespace {
 
 struct Segment { int x1, y1, x2, y2; };
 
+// Reads the value of an attribute of an SVG element.
+//   element: the text of the element, such as <line x1="1" ...
+//   name: name of the attribute
+//   Returns the value as text, or an empty string if the element does not have the attribute.
 std::string attribute(const std::string& element, const std::string& name) {
   std::string key = " " + name + "=\"";
   size_t at = element.find(key);
@@ -27,6 +31,9 @@ std::string attribute(const std::string& element, const std::string& name) {
   return end == std::string::npos ? "" : element.substr(at, end - at);
 }
 
+// Finds all numbers in a text, such as the list of coordinates of a polyline.
+//   text: the numbers, with any other characters between them
+//   Returns the numbers in the order they are in the text.
 std::vector<double> numbers(const std::string& text) {
   std::vector<double> result;
   const char* p = text.c_str();
@@ -39,6 +46,10 @@ std::vector<double> numbers(const std::string& text) {
   return result;
 }
 
+// Finds the wall lines of an outline. Lines that are not walls, such as cross section markers, are left out.
+//   svg: text of the outline SVG
+//   multiplier: SVG units per outline pixel
+//   Returns the straight pieces of the wall lines, in outline pixels without the padding.
 std::vector<Segment> readSegments(const std::string& svg, int multiplier) {
   std::vector<Segment> segments;
   auto scaled = [multiplier](double v) { return (int)std::lround(v / multiplier); };
@@ -71,6 +82,13 @@ std::vector<Segment> readSegments(const std::string& svg, int multiplier) {
 
 } // namespace
 
+// Finds the first place that is set in a mask, when looking from a point in a given direction.
+//   outline: gives the size of the pixel matrix
+//   mask: one element per pixel; the places to look for are those that are not 0
+//   from: where to look from, in pixel coordinates; may be outside the matrix
+//   direction: where to look, a vector of length 1
+//   found: set to the place that was found, in pixel coordinates; not changed if there is none
+//   Returns true if a place was found.
 bool lookForCave(const Outline& outline, const std::vector<uint8_t>& mask, const Point& from,
                  const Point& direction, Point& found) {
   auto inside = [&](const Point& p) {
@@ -85,6 +103,12 @@ bool lookForCave(const Outline& outline, const std::vector<uint8_t>& mask, const
   return false;
 }
 
+// Finds out which pixels of an outline SVG are cave and which are rock.
+//   svgText: text of an SVG that cave-outliner has made with --borderline
+//   entranceSvg: the entrance, in SVG coordinates
+//   direction: direction of the cave from the entrance, a vector of length 1
+//   parameters: the settings; the step, the multiplier and the smallest pillar are used here
+//   Returns the pixel matrix of the cave. Throws UserError if the SVG is not a usable outline.
 Outline readOutline(const std::string& svgText, const Point& entranceSvg, const Point& direction,
                     const Parameters& parameters) {
   std::vector<Segment> segments = readSegments(svgText, parameters.multiplier);
