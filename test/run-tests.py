@@ -4,7 +4,7 @@
 Each cave is written as an STL model and measured through the real cave-outliner,
 expected in ../cave-outliner/cave-outliner. The lengths are read from the CSV summary that
 cave-lengther writes, and the table in the SVG has to show the same ones. Needs only Python 3. Models and maps go
-to test/out/. All sizes are in meters.
+to test/out/. All sizes are in meters. Names of cases can be given as arguments to run only those.
 """
 import csv, math, os, re, struct, subprocess, sys
 
@@ -254,11 +254,93 @@ def check(case, csv_file, svg_file):
     return f"{text}, total {total}", problems
 
 
+def turned(x, y, degrees, width, height):
+    """Where a point of a map of the given size goes when the map is turned clockwise."""
+    return {0: (x, y), 90: (height - y, x), 180: (width - x, height - y), 270: (y, width - x)}[degrees]
+
+
+def read_svg(file):
+    """Returns the size of an SVG, and the points of its passage lines."""
+    with open(file) as f:
+        text = f.read()
+    size = tuple(float(re.search(rf'<svg[^>]* {a}="([\d.]+)"', text).group(1)) for a in ("width", "height"))
+    lines = [[tuple(map(float, p.split(","))) for p in line.split()]
+             for line in re.findall(r'<polyline id="P[^"]*" points="([^"]*)"', text)]
+    return text, size, lines
+
+
+def check_output_options():
+    """Tests --rotate and --separate-summary with the branch cave. Returns a list of problems."""
+    problems = []
+
+    def file(name):
+        return os.path.join(OUT, "output-options" + name)
+
+    left, top = write_model(file(".stl"), BRANCH, 40, 0)
+    entrance = ["--step", str(STEP), "--entrance", str((-0.5 - left) / STEP), str(top / STEP), "right"]
+
+    def run(*arguments):
+        return subprocess.run([TOOL, *entrance, *arguments], capture_output=True, text=True)
+
+    r = run("--holethreshold", "1", "--outline", file("-outline.svg"), file(".stl"), file(".svg"))
+    if r.returncode:
+        return ["cave-lengther failed: " + r.stderr[-500:]]
+    _, (width, height), _ = read_svg(file("-outline.svg"))
+    _, _, right_lines = read_svg(file(".svg"))
+    right_table = read_svg_table(file(".svg"))
+    for degrees in (0, 90, 180, 270):
+        for separate in (False, True):
+            what = f"--rotate {degrees}" + (" --separate-summary" if separate else "")
+            out, summary = file(f"-{degrees}{'-map' if separate else ''}.svg"), file(f"-{degrees}-summary.svg")
+            for old in [out] + [summary] * separate:
+                if os.path.exists(old):
+                    os.remove(old)
+            r = run("--rotate", str(degrees), *(["--separate-summary", summary] if separate else []), file("-outline.svg"), out)
+            if r.returncode:
+                problems.append(f"{what}: cave-lengther failed: {r.stderr[-500:]}")
+                continue
+            text, size, lines = read_svg(out)
+            # The lines are where the same lines go when the map is turned. Simplifying them may choose other points, so
+            # only the ends are compared.
+            for line, right in zip(lines, right_lines):
+                for got, p in ((line[0], right[0]), (line[-1], right[-1])):
+                    if math.dist(got, turned(*p, degrees, width, height)) > 0.2:
+                        problems.append(f"{what}: a line ends at {got}")
+            if len(lines) != len(right_lines):
+                problems.append(f"{what}: expected {len(right_lines)} lines, found {len(lines)}")
+            # The outline is turned in the same way
+            turn = re.search(r'<g transform="translate\(([-\d.]+) ([-\d.]+)\) rotate\((\d+)\)">', text)
+            if (turn is None) != (degrees == 0):
+                problems.append(f"{what}: the outline is {'not ' if turn is None else ''}turned")
+            elif turn:
+                dx, dy, a = float(turn.group(1)), float(turn.group(2)), math.radians(float(turn.group(3)))
+                for x, y in ((0, 0), (10, 20)):
+                    got = (dx + x * math.cos(a) - y * math.sin(a), dy + x * math.sin(a) + y * math.cos(a))
+                    if math.dist(got, turned(x, y, degrees, width, height)) > 1e-6:
+                        problems.append(f"{what}: point {x},{y} of the outline goes to {got}")
+            map_size = (height, width) if degrees in (90, 270) else (width, height)
+            if separate:
+                if 'id="summary"' in text:
+                    problems.append(f"{what}: the table is also in the map")
+                if size != map_size:
+                    problems.append(f"{what}: the size is {size}, expected {map_size}")
+            elif size[0] < map_size[0] or size[1] <= map_size[1]:
+                problems.append(f"{what}: the size {size} has no room for the table")
+            if read_svg_table(summary if separate else out) != right_table:
+                problems.append(f"{what}: the table is different")
+    for bad in (["--rotate", "45"], ["--rotate", "360"], ["--separate-summary", file("-bad.svg")],
+                ["--separate-summary", file("-outline.svg")]):
+        if run(*bad, file("-outline.svg"), file("-bad.svg")).returncode == 0:
+            problems.append(f"{' '.join(bad)} should be an error")
+    return problems
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     only = sys.argv[1:]
     cases = [c for c in CASES if not only or c.name in only]
     failures = 0
+    count = len(cases)
     for case in cases:
         model, svg, summary = (os.path.join(OUT, case.name + e) for e in (".stl", ".svg", ".csv"))
         for old in (svg, summary):
@@ -285,8 +367,15 @@ def main():
         print(f"{'FAIL' if problems else 'ok  '} {case.name}: {text}")
         for p in problems:
             print("       " + p)
-    print(f"All {len(cases)} passed" if cases and not failures else f"{failures} of {len(cases)} failed")
-    return failures != 0 or not cases
+    if not only or "output-options" in only:
+        count += 1
+        problems = check_output_options()
+        failures += bool(problems)
+        print(f"{'FAIL' if problems else 'ok  '} output-options")
+        for p in problems:
+            print("       " + p)
+    print(f"All {count} passed" if count and not failures else f"{failures} of {count} failed")
+    return failures != 0 or not count
 
 
 if __name__ == "__main__":

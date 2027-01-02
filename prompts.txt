@@ -239,4 +239,9 @@ A: The function comments for every .cc file will get done.
 Done. All 60 functions in the four .cc files on your Mac now have a comment saying what they do, their arguments with units, and what they return. Only comments changed, so the compiled program is identical. Lambdas inside functions were left without comments.
 
 
+26/ Let's modify the lengther program so that with a --rotate 90 option we can rotate the output by 90 degrees. And with --separate-summary foo.svg we can put the summary matrix at the bottom to a different output file and not the main output.
+
+A: Both options are in and the program on your Mac is rebuilt. --rotate 90 (also 180, 270) turns the map clockwise with labels and table kept horizontal, and --separate-summary foo.svg moves the table to its own file. All 48 tests pass and default output is unchanged. Nothing is committed yet: say if you want the changes committed.
+
+
 

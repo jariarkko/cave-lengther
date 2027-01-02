@@ -61,6 +61,11 @@ const char* usage =
   "                         as cave-outliner has already removed small holes)\n"
   "  --csv file             Write the table of passages also to this file\n"
   "  --fontsize n           Size of the length labels (default 9 times multiplier)\n"
+  "  --rotate n             Turn the map clockwise by 90, 180 or 270 degrees in the output.\n"
+  "                         Texts stay horizontal. --entrance and --no-path are still given\n"
+  "                         in the coordinates of the outline\n"
+  "  --separate-summary file.svg\n"
+  "                         Write the summary table to this SVG file, and not below the map\n"
   "\n"
   "Only when the input is a 3D model:\n"
   "  --holethreshold n      Passed on to cave-outliner (default 40)\n"
@@ -73,9 +78,10 @@ struct Options {
   bool haveEntrance = false;
   Point entrance;
   Point direction;
-  std::string input, output, csv, outline, outliner;
+  std::string input, output, csv, summary, outline, outliner;
   int holeThreshold = 40;
   double fontSize = 0;
+  int rotation = 0;              // degrees clockwise
 };
 
 // Reads a number given by the user.
@@ -160,6 +166,14 @@ Options parseOptions(int argc, char** argv) {
     else if (a == "--outline") o.outline = next();
     else if (a == "--outliner") o.outliner = next();
     else if (a == "--fontsize") o.fontSize = positive();
+    else if (a == "--rotate") {
+      o.rotation = whole(notNegative());
+      if (o.rotation % 90 || o.rotation > 270) throw UserError(a + " must be 0, 90, 180 or 270");
+    }
+    else if (a == "--separate-summary") {
+      o.summary = next();
+      if (o.summary.empty()) throw UserError(a + " needs the name of a file");
+    }
     else if (a.size() > 1 && a[0] == '-') throw UserError("unknown option " + a + "; try --help");
     else files.push_back(a);
   }
@@ -200,14 +214,21 @@ void writeFile(const std::string& name, const std::string& text) {
   if (!out) throw UserError("cannot write " + name);
 }
 
-// Makes sure that the input file exists and that no output would be written over it. Throws UserError otherwise.
+// Makes sure that the input file exists, that no output would be written over it, and that the separate summary would not
+// be written over another output. Throws UserError otherwise.
 //   o: the options, which have the names of the files
 void protectInput(const Options& o) {
   if (!fs::exists(o.input)) throw UserError("cannot find " + o.input);
-  for (const std::string& name : {o.output, o.csv, o.outline}) {
+  for (const std::string& name : {o.output, o.csv, o.summary, o.outline}) {
     std::error_code error;
     if (!name.empty() && fs::equivalent(o.input, name, error)) {
       throw UserError(name + " is the input file; choose another output");
+    }
+  }
+  if (o.summary.empty()) return;
+  for (const std::string& name : {o.output, o.csv, o.outline}) {
+    if (!name.empty() && fs::weakly_canonical(fs::absolute(name)) == fs::weakly_canonical(fs::absolute(o.summary))) {
+      throw UserError(o.summary + " is also another output; choose another file for --separate-summary");
     }
   }
 }
@@ -376,7 +397,9 @@ int main(int argc, char** argv) {
     std::string svg = outlineOf(options, argv[0]);
     Outline outline = readOutline(svg, options.entrance, options.direction, options.parameters);
     Survey survey = findPassages(outline, options.entrance, options.direction, options.parameters);
-    writeFile(options.output, drawSurvey(svg, outline, survey, options.fontSize));
+    Drawing drawing = drawSurvey(svg, outline, survey, options.fontSize, options.rotation, !options.summary.empty());
+    writeFile(options.output, drawing.map);
+    if (!options.summary.empty()) writeFile(options.summary, drawing.summary);
     report(survey, outline, options);
   } catch (const std::exception& e) {
     std::cerr << "cave-lengther: " << e.what() << "\n";

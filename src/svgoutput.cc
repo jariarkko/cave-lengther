@@ -77,6 +77,60 @@ std::string textAt(double x, double y, const std::string& text, double size, con
     "px\" fill=\"" + color + "\"" + extra + ">" + text + "</text>\n";
 }
 
+// Turns the map clockwise by a multiple of 90 degrees.
+struct Rotation {
+  int degrees;               // 0, 90, 180 or 270
+  double width, height;      // size of the map before turning it
+
+  // Tells if the map ends up on its side, so that its width and height change places.
+  bool sideways() const { return degrees == 90 || degrees == 270; }
+
+  // Finds the place of a point on the turned map.
+  //   p: the point on the original map, in SVG coordinates
+  //   Returns the point on the turned map, in SVG coordinates.
+  Point turn(const Point& p) const {
+    if (degrees == 90) return { height - p.y, p.x };
+    if (degrees == 180) return { width - p.x, height - p.y };
+    if (degrees == 270) return { p.y, width - p.x };
+    return p;
+  }
+
+  // Finds the place of a point on the original map. This is the opposite of turn().
+  //   p: the point on the turned map, in SVG coordinates
+  //   Returns the point on the original map, in SVG coordinates.
+  Point turnBack(const Point& p) const {
+    if (degrees == 90) return { p.y, height - p.x };
+    if (degrees == 180) return { width - p.x, height - p.y };
+    if (degrees == 270) return { width - p.y, p.x };
+    return p;
+  }
+
+  // Tells how to turn the original map in the SVG.
+  //   Returns the value for a transform attribute.
+  std::string transform() const {
+    Point corner = turn({0, 0});
+    return "translate(" + format("%.10g %.10g", corner.x, corner.y) + ") rotate(" + std::to_string(degrees) + ")";
+  }
+};
+
+// Counts the walls under a label.
+//   outline: the outline, which has not been turned
+//   rotation: how the map is turned
+//   b: place of the label on the turned map, in SVG coordinates
+//   Returns how many times there is a wall when going over the label from left to right, in all its pixel rows together.
+int wallsUnder(const Outline& outline, const Rotation& rotation, const Box& b) {
+  Point p = outline.toPixel(rotation.turnBack({b.x1, b.y1})), q = outline.toPixel(rotation.turnBack({b.x2, b.y2}));
+  int x1 = (int)std::min(p.x, q.x), x2 = (int)std::max(p.x, q.x);
+  int y1 = (int)std::min(p.y, q.y), y2 = (int)std::max(p.y, q.y);
+  int walls = 0;
+  if (rotation.sideways()) {
+    for (int x = x1; x <= x2; x++) for (int y = y1; y < y2; y++) walls += outline.isCave(x, y) != outline.isCave(x, y + 1);
+  } else {
+    for (int y = y1; y <= y2; y++) for (int x = x1; x < x2; x++) walls += outline.isCave(x, y) != outline.isCave(x + 1, y);
+  }
+  return walls;
+}
+
 // Chooses a color for each passage. Passages have different colors as long as there are enough of them, and
 // passages that meet do not get two shades of the same color if that can be avoided.
 //   survey: the passages
@@ -106,6 +160,57 @@ std::vector<std::string> chooseColors(const Survey& survey) {
   return colors;
 }
 
+// Draws the summary table: the lengths, widths and connections of the passages, and the total length.
+//   survey: the passages and their lengths
+//   colors: colors of the passages, in the same order
+//   fontSize: size of the length labels on the map, in SVG units; the table is a little larger
+//   top: where the table starts, in SVG coordinates
+//   width, height: set to the size that the SVG needs so that the table fits in it, margins included
+//   Returns the table as an SVG group.
+std::string drawSummary(const Survey& survey, const std::vector<std::string>& colors, double fontSize, double top,
+                        double& width, double& height) {
+  std::string drawing;
+  const double size = 1.2 * fontSize, row = 1.5 * size, left = size;
+  const double nameAt = left + 3 * size, lengthAt = left + 13 * size, widthAt = left + 19 * size, noteAt = left + 21 * size;
+  const double right = left + 36 * size;
+  const std::string bold = " font-weight=\"bold\"", toRight = " text-anchor=\"end\"";
+  double y = top + 1.5 * row;
+  auto rule = [&](double at) {
+    drawing += "<line x1=\"" + format("%.1f\" y1=\"%.1f", left, at) + "\" x2=\"" + format("%.1f\" y2=\"%.1f", right, at) +
+      "\" stroke=\"black\" stroke-width=\"" + format("%.2f", 0.06 * size) + "\" />\n";
+  };
+  drawing += "<g id=\"summary\">\n";
+  drawing += textAt(nameAt, y, "Passage", size, "black", bold) + textAt(lengthAt, y, "Length", size, "black", bold + toRight) +
+    textAt(widthAt, y, "Avg width", size, "black", bold + toRight) + textAt(noteAt, y, "Connection", size, "black", bold);
+  rule(y + 0.4 * row);
+  for (const Passage& p : survey.passages) {
+    const std::string& color = colors[p.number - 1];
+    y += 1.15 * row;
+    drawing += "<line x1=\"" + format("%.1f\" y1=\"%.1f", left, y - 0.35 * size) + "\" x2=\"" +
+      format("%.1f\" y2=\"%.1f", left + 2 * size, y - 0.35 * size) + "\" stroke=\"" + color +
+      "\" stroke-width=\"" + format("%.1f", 0.3 * size) + "\" />\n";
+    drawing += textAt(nameAt, y, p.name(), size, color, bold) +
+      textAt(lengthAt, y, format("%.1f m", p.length), size, color, bold + toRight) +
+      textAt(widthAt, y, format("%.1f m", p.width), size, color, toRight) + textAt(noteAt, y, describe(p), size, color, "");
+    if (p.segments.size() == 1) continue;
+    for (size_t i = 0; i < p.segments.size(); i++) {
+      y += row;
+      drawing += textAt(nameAt + size, y, p.segmentName(i), size, color, "") +
+        textAt(lengthAt, y, format("%.1f m", p.segments[i].length), size, color, toRight);
+    }
+  }
+  rule(y + 0.4 * row);
+  y += 1.3 * row;
+  drawing += textAt(nameAt, y, "Total", size, "black", bold) +
+    textAt(lengthAt, y, format("%.1f m", survey.total), size, "black", bold + toRight) +
+    textAt(noteAt, y, std::to_string(survey.passages.size()) + (survey.passages.size() == 1 ? " passage" : " passages") +
+           (survey.passages[0].stations.empty() ? "" : ", station legs"), size, "black", "");
+  drawing += "</g>\n";
+  width = right + left;
+  height = y + row;
+  return drawing;
+}
+
 } // namespace
 
 // Tells in words how a passage is connected to the others.
@@ -119,23 +224,37 @@ std::string describe(const Passage& p) {
   return text;
 }
 
-// Draws the results on the outline: the lines of the passages, their names and lengths, and a summary table below the map.
+// Draws the results on the outline: the lines of the passages, their names and lengths, and a summary table below the map
+// or separately. Texts are horizontal also when the map is turned.
 //   svgText: text of the outline SVG
 //   outline: the same outline as a pixel matrix
-//   survey: the passages and their lengths
+//   original: the passages and their lengths, with the coordinates of the outline
 //   fontSize: size of the length labels, in SVG units; the table is a little larger
-//   Returns the text of the new SVG. Throws UserError if svgText is not an SVG.
-std::string drawSurvey(const std::string& svgText, const Outline& outline, const Survey& survey, double fontSize) {
+//   rotation: how much to turn the map clockwise: 0, 90, 180 or 270 degrees
+//   separateSummary: true if the summary table goes to an SVG of its own and not below the map
+//   Returns the texts of the new SVGs. Throws UserError if svgText is not an SVG, or if it has to be turned but does not
+//   tell its size.
+Drawing drawSurvey(const std::string& svgText, const Outline& outline, const Survey& original, double fontSize,
+                   int rotation, bool separateSummary) {
   size_t tagStart = svgText.find("<svg");
   size_t tagEnd = tagStart == std::string::npos ? tagStart : svgText.find('>', tagStart);
   size_t close = svgText.rfind("</svg>");
   if (tagEnd == std::string::npos || close == std::string::npos) throw UserError("the outline is not an SVG file");
   std::string tag = svgText.substr(tagStart, tagEnd + 1 - tagStart);
   double width = sizeAttribute(tag, "width"), height = sizeAttribute(tag, "height");
+  if (rotation && (width <= 0 || height <= 0)) throw UserError("cannot rotate, as the outline SVG has no width and height");
+  const Rotation rotated { rotation, width, height };
+  if (rotated.sideways()) std::swap(width, height);
+  Survey survey = original;                          // with the coordinates of the turned map
+  survey.entrance = rotated.turn(survey.entrance);
+  for (Passage& p : survey.passages) {
+    for (Point& q : p.line) q = rotated.turn(q);
+    for (Point& q : p.stations) q = rotated.turn(q);
+  }
   int m = outline.multiplier;
   std::vector<std::string> colors = chooseColors(survey);
 
-  std::string drawing = "<g id=\"cave-lengther\" font-family=\"Helvetica, Arial, sans-serif\">\n";
+  std::string drawing;
   for (const Passage& p : survey.passages) {
     for (size_t i = 0; i < p.segments.size(); i++) {
       const Segment& s = p.segments[i];
@@ -200,13 +319,7 @@ std::string drawSurvey(const std::string& svgText, const Outline& outline, const
             if (along >= 0 && along <= reach && std::fabs(aside) < m) { cost += 40; break; }
           }
         }
-        // Count walls under the label
-        int walls = 0;
-        Point a = outline.toPixel({b.x1, b.y1}), c = outline.toPixel({b.x2, b.y2});
-        for (int y = (int)a.y; y <= (int)c.y; y++) for (int x = (int)a.x; x < (int)c.x; x++) {
-          walls += outline.isCave(x, y) != outline.isCave(x + 1, y);
-        }
-        cost += 8.0 * walls * m / fontSize;
+        cost += 8.0 * wallsUnder(outline, rotated, b) * m / fontSize;
         if (cost < bestCost) { bestCost = cost; best = b; anchor = p; }
       }
     }
@@ -225,46 +338,26 @@ std::string drawSurvey(const std::string& svgText, const Outline& outline, const
     drawing += textAt(best.x1, best.y2 - 0.15 * fontSize, label, fontSize, color, "");
   }
 
-  // The table goes below the outline
-  const double size = 1.2 * fontSize, row = 1.5 * size, left = size;
-  const double nameAt = left + 3 * size, lengthAt = left + 13 * size, widthAt = left + 19 * size, noteAt = left + 21 * size;
-  const double right = left + 36 * size;
-  const std::string bold = " font-weight=\"bold\"", toRight = " text-anchor=\"end\"";
-  double y = height + 2.5 * row;                     // with an empty line above
-  auto rule = [&](double at) {
-    drawing += "<line x1=\"" + format("%.1f\" y1=\"%.1f", left, at) + "\" x2=\"" + format("%.1f\" y2=\"%.1f", right, at) +
-      "\" stroke=\"black\" stroke-width=\"" + format("%.2f", 0.06 * size) + "\" />\n";
-  };
-  drawing += "<g id=\"summary\">\n";
-  drawing += textAt(nameAt, y, "Passage", size, "black", bold) + textAt(lengthAt, y, "Length", size, "black", bold + toRight) +
-    textAt(widthAt, y, "Avg width", size, "black", bold + toRight) + textAt(noteAt, y, "Connection", size, "black", bold);
-  rule(y + 0.4 * row);
-  for (const Passage& p : survey.passages) {
-    const std::string& color = colors[p.number - 1];
-    y += 1.15 * row;
-    drawing += "<line x1=\"" + format("%.1f\" y1=\"%.1f", left, y - 0.35 * size) + "\" x2=\"" +
-      format("%.1f\" y2=\"%.1f", left + 2 * size, y - 0.35 * size) + "\" stroke=\"" + color +
-      "\" stroke-width=\"" + format("%.1f", 0.3 * size) + "\" />\n";
-    drawing += textAt(nameAt, y, p.name(), size, color, bold) +
-      textAt(lengthAt, y, format("%.1f m", p.length), size, color, bold + toRight) +
-      textAt(widthAt, y, format("%.1f m", p.width), size, color, toRight) + textAt(noteAt, y, describe(p), size, color, "");
-    if (p.segments.size() == 1) continue;
-    for (size_t i = 0; i < p.segments.size(); i++) {
-      y += row;
-      drawing += textAt(nameAt + size, y, p.segmentName(i), size, color, "") +
-        textAt(lengthAt, y, format("%.1f m", p.segments[i].length), size, color, toRight);
-    }
+  const std::string groupStart = "<g id=\"cave-lengther\" font-family=\"Helvetica, Arial, sans-serif\">\n";
+  const std::string background = "\n<rect width=\"100%\" height=\"100%\" fill=\"white\" />";
+  Drawing result;
+  double tableWidth, tableHeight;
+  if (separateSummary) {
+    std::string table = drawSummary(survey, colors, fontSize, 0, tableWidth, tableHeight);
+    result.summary = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\" version=\"1.1\" width=\"" +
+      format("%.0f\" height=\"%.0f", std::ceil(tableWidth), std::ceil(tableHeight)) + "\">" + background + "\n" +
+      groupStart + table + "</g>\n</svg>\n";
+  } else {
+    // Below the map, with an empty line between them
+    drawing += drawSummary(survey, colors, fontSize, height + 1.8 * fontSize, tableWidth, tableHeight);
+    width = std::max(width, tableWidth);
+    height = tableHeight;
   }
-  rule(y + 0.4 * row);
-  y += 1.3 * row;
-  drawing += textAt(nameAt, y, "Total", size, "black", bold) +
-    textAt(lengthAt, y, format("%.1f m", survey.total), size, "black", bold + toRight) +
-    textAt(noteAt, y, std::to_string(survey.passages.size()) + (survey.passages.size() == 1 ? " passage" : " passages") +
-           (survey.passages[0].stations.empty() ? "" : ", station legs"), size, "black", "");
-  drawing += "</g>\n</g>\n";
-  setSizeAttribute(tag, "width", std::max(width, right + left));
-  setSizeAttribute(tag, "height", y + row);
+  setSizeAttribute(tag, "width", width);
+  setSizeAttribute(tag, "height", height);
 
-  return svgText.substr(0, tagStart) + tag + "\n<rect width=\"100%\" height=\"100%\" fill=\"white\" />" +
-    svgText.substr(tagEnd + 1, close - tagEnd - 1) + drawing + svgText.substr(close);
+  std::string map = svgText.substr(tagEnd + 1, close - tagEnd - 1);
+  if (rotation) map = "\n<g transform=\"" + rotated.transform() + "\">" + map + "</g>\n";
+  result.map = svgText.substr(0, tagStart) + tag + background + map + groupStart + drawing + "</g>\n" + svgText.substr(close);
+  return result;
 }

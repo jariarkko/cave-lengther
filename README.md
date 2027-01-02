@@ -68,12 +68,27 @@ clockwise from up.
 | `--minpillar n` | Pillars smaller than this many m² are ignored, and lines may go over them. By default all count as rock, since cave-outliner has already removed small holes (`--holethreshold`) | 0 |
 | `--csv file` | Write the table also as a CSV file. A passage row has an empty segment column | |
 | `--fontsize n` | Size of the length labels | 9 × multiplier |
+| `--rotate n` | Turn the map clockwise by 90, 180 or 270 degrees in the output, see below | 0 |
+| `--separate-summary file.svg` | Write the summary table to this SVG file, and not below the map, see below | |
 | `--holethreshold n` | Passed to cave-outliner (3D input only) | 40 |
 | `--outline file` | Keep the plain outline (3D input only) | |
 | `--outliner program` | cave-outliner to run (3D input only) | `../cave-outliner/cave-outliner` |
 
 3D models are assumed to be in meters. An outline must be made with
 `--borderline`, without `--dimensions` where possible, and without `--smooth`.
+
+### Rotating the map and separating the summary
+
+With `--rotate 90` the map is turned 90 degrees clockwise, for example to fit a tall cave on a wide page. 180 and 270 also work.
+The names and lengths of the passages are placed again on the turned map, so they stay horizontal, and so does the summary table.
+Only the output is turned: the lengths do not change, and `--entrance`, `--no-path` and the coordinates that the program prints are
+still those of the original outline. An outline kept with `--outline` is not turned either.
+
+The summary table is normally below the map. With `--separate-summary` it goes to an SVG file of its own, and the main output has only
+the map, in the size of the outline. The colors are the same in both. The two options can be used together:
+
+    ./cave-lengther --step 0.07 --entrance 88 3309 up --rotate 90 --separate-summary Lava-Beds-Valentine-summary.svg \
+        Lava-Beds-Valentine-map-plain.svg Lava-Beds-Valentine-lengths.svg
 
 ## What is measured
 
