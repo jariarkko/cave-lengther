@@ -14,8 +14,8 @@ struct Drawing {
 };
 
 // Returns the outline SVG with center lines, lengths and a summary table added. The map can be turned clockwise
-// by 90, 180 or 270 degrees, and the table can be put into an SVG of its own.
+// by 90, 180 or 270 degrees, and the table can be put into an SVG of its own. A lineThickness of 0 is the usual one.
 Drawing drawSurvey(const std::string& svgText, const Outline& outline, const Survey& survey, double fontSize,
-                   int rotation, bool separateSummary);
+                   int rotation, bool separateSummary, double lineThickness);
 
 #endif

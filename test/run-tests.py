@@ -270,7 +270,7 @@ def read_svg(file):
 
 
 def check_output_options():
-    """Tests --rotate and --separate-summary with the branch cave. Returns a list of problems."""
+    """Tests --rotate, --separate-summary and --line-thickness with the branch cave. Returns a list of problems."""
     problems = []
 
     def file(name):
@@ -328,7 +328,23 @@ def check_output_options():
                 problems.append(f"{what}: the size {size} has no room for the table")
             if read_svg_table(summary if separate else out) != right_table:
                 problems.append(f"{what}: the table is different")
-    for bad in (["--rotate", "45"], ["--rotate", "360"], ["--separate-summary", file("-bad.svg")],
+    # Thicker lines: the outline and the passages have them, and nothing else in the map moves
+    thick = file("-thick.svg")
+    if os.path.exists(thick):
+        os.remove(thick)
+    r = run("--line-thickness", "4", file("-outline.svg"), thick)
+    if r.returncode:
+        problems.append(f"--line-thickness: cave-lengther failed: {r.stderr[-500:]}")
+    else:
+        text, _, lines = read_svg(thick)
+        outline_part, passage_part = text.split('<g id="cave-lengther"')
+        for what, part in (("outline", outline_part), ("passages", "".join(re.findall(r"<polyline[^>]*>", passage_part)))):
+            widths = set(re.findall(r'stroke-width="([^"]*)"', part))
+            if widths != {"4"}:
+                problems.append(f"--line-thickness 4: the {what} has lines of {sorted(widths)}")
+        if lines != right_lines or read_svg_table(thick) != right_table:
+            problems.append("--line-thickness 4: the lines or the lengths are different")
+    for bad in (["--line-thickness", "0"], ["--rotate", "45"], ["--rotate", "360"], ["--separate-summary", file("-bad.svg")],
                 ["--separate-summary", file("-outline.svg")]):
         if run(*bad, file("-outline.svg"), file("-bad.svg")).returncode == 0:
             problems.append(f"{' '.join(bad)} should be an error")

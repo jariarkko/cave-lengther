@@ -64,6 +64,25 @@ void setSizeAttribute(std::string& tag, const std::string& name, double value) {
   tag.replace(at, tag.find('"', at) - at, format("%.0f", std::ceil(value)));
 }
 
+// Changes the thickness of the lines of the outline. Shapes that have no line around them stay so.
+//   map: contents of the outline SVG, without the <svg> tags
+//   thickness: the new thickness, in SVG units
+//   Returns the changed contents. The corners and ends of the lines are round in it.
+std::string setThickness(const std::string& map, double thickness) {
+  const std::string name = " stroke-width=\"";
+  std::string result = "\n<g stroke-linejoin=\"round\" stroke-linecap=\"round\">";
+  size_t done = 0;
+  for (size_t at = map.find(name); at != std::string::npos; at = map.find(name, done)) {
+    at += name.size();
+    size_t end = map.find('"', at);
+    if (end == std::string::npos) break;
+    result += map.substr(done, at - done);
+    result += atof(map.c_str() + at) > 0 ? format("%g", thickness) : map.substr(at, end - at);
+    done = end;
+  }
+  return result + map.substr(done) + "</g>\n";
+}
+
 // Makes an SVG text element.
 //   x, y: start of the text on its baseline, in SVG coordinates
 //   text: the text to show
@@ -232,10 +251,12 @@ std::string describe(const Passage& p) {
 //   fontSize: size of the length labels, in SVG units; the table is a little larger
 //   rotation: how much to turn the map clockwise: 0, 90, 180 or 270 degrees
 //   separateSummary: true if the summary table goes to an SVG of its own and not below the map
+//   lineThickness: thickness of the outline and the lines of the passages, in SVG units; 0 keeps the outline as it is
+//     and draws the passages with the usual thickness
 //   Returns the texts of the new SVGs. Throws UserError if svgText is not an SVG, or if it has to be turned but does not
 //   tell its size.
 Drawing drawSurvey(const std::string& svgText, const Outline& outline, const Survey& original, double fontSize,
-                   int rotation, bool separateSummary) {
+                   int rotation, bool separateSummary, double lineThickness) {
   size_t tagStart = svgText.find("<svg");
   size_t tagEnd = tagStart == std::string::npos ? tagStart : svgText.find('>', tagStart);
   size_t close = svgText.rfind("</svg>");
@@ -252,6 +273,8 @@ Drawing drawSurvey(const std::string& svgText, const Outline& outline, const Sur
     for (Point& q : p.stations) q = rotated.turn(q);
   }
   int m = outline.multiplier;
+  const double lineWidth = lineThickness > 0 ? lineThickness : 1.4 * m;
+  const double dot = lineWidth / 1.4;                // the circles grow with the lines, so that they can be seen
   std::vector<std::string> colors = chooseColors(survey);
 
   std::string drawing;
@@ -263,25 +286,25 @@ Drawing drawSurvey(const std::string& svgText, const Outline& outline, const Sur
       drawing += "<polyline id=\"" + p.segmentName(i) + "\" points=\"";
       for (const Point& q : points) drawing += format("%.1f,%.1f ", q.x, q.y);
       drawing += "\" fill=\"none\" stroke=\"" + colors[p.number - 1] +
-        "\" stroke-linejoin=\"round\" stroke-width=\"" + format("%.1f", 1.4 * m) + "\" />\n";
+        "\" stroke-linejoin=\"round\" stroke-width=\"" + format(lineThickness > 0 ? "%g" : "%.1f", lineWidth) + "\" />\n";
     }
   }
   // Stations, branching points, then the entrance
   for (const Passage& p : survey.passages) {
     for (const Point& q : p.stations) {
-      drawing += "<circle cx=\"" + format("%.1f\" cy=\"%.1f", q.x, q.y) + "\" r=\"" + format("%.1f", 1.6 * m) +
+      drawing += "<circle cx=\"" + format("%.1f\" cy=\"%.1f", q.x, q.y) + "\" r=\"" + format("%.1f", 1.6 * dot) +
         "\" fill=\"" + colors[p.number - 1] + "\" />\n";
     }
   }
   for (const Passage& p : survey.passages) {
     for (size_t i = 1; i < p.segments.size(); i++) {
       const Point& q = p.line[p.segments[i].first];
-      drawing += "<circle cx=\"" + format("%.1f\" cy=\"%.1f", q.x, q.y) + "\" r=\"" + format("%.1f", 1.6 * m) +
-        "\" fill=\"white\" stroke=\"black\" stroke-width=\"" + format("%.1f", 0.6 * m) + "\" />\n";
+      drawing += "<circle cx=\"" + format("%.1f\" cy=\"%.1f", q.x, q.y) + "\" r=\"" + format("%.1f", 1.6 * dot) +
+        "\" fill=\"white\" stroke=\"black\" stroke-width=\"" + format("%.1f", 0.6 * dot) + "\" />\n";
     }
   }
   drawing += "<circle cx=\"" + format("%.1f\" cy=\"%.1f", survey.entrance.x, survey.entrance.y) +
-    "\" r=\"" + std::to_string(2 * m) + "\" fill=\"black\" />\n";
+    "\" r=\"" + format("%g", 2 * dot) + "\" fill=\"black\" />\n";
 
   // Labels: beside the segment, as near its middle as possible, clear of walls and other labels
   std::vector<Box> taken;
@@ -357,6 +380,7 @@ Drawing drawSurvey(const std::string& svgText, const Outline& outline, const Sur
   setSizeAttribute(tag, "height", height);
 
   std::string map = svgText.substr(tagEnd + 1, close - tagEnd - 1);
+  if (lineThickness > 0) map = setThickness(map, lineThickness);
   if (rotation) map = "\n<g transform=\"" + rotated.transform() + "\">" + map + "</g>\n";
   result.map = svgText.substr(0, tagStart) + tag + background + map + groupStart + drawing + "</g>\n" + svgText.substr(close);
   return result;

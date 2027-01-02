@@ -244,4 +244,11 @@ Done. All 60 functions in the four .cc files on your Mac now have a comment sayi
 A: Both options are in and the program on your Mac is rebuilt. --rotate 90 (also 180, 270) turns the map clockwise with labels and table kept horizontal, and --separate-summary foo.svg moves the table to its own file. All 48 tests pass and default output is unchanged. Nothing is committed yet: say if you want the changes committed.
 
 
+27/ Thanks! Can we add an option for (re)drawing the cave outline with a thicker pen (bigger stroke-width), and same for the cave path. Say, --line-thickness 4
+
+A: --line-thickness 4 is done and rebuilt on your Mac: outline and path both get that stroke width, and the entrance, branch and station circles scale with it. Lengths and labels are unchanged, tests pass, README updated. Left uncommitted for you, like your earlier commit.
+
+
+
+
 

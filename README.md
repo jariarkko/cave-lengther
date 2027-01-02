@@ -68,6 +68,7 @@ clockwise from up.
 | `--minpillar n` | Pillars smaller than this many m² are ignored, and lines may go over them. By default all count as rock, since cave-outliner has already removed small holes (`--holethreshold`) | 0 |
 | `--csv file` | Write the table also as a CSV file. A passage row has an empty segment column | |
 | `--fontsize n` | Size of the length labels | 9 × multiplier |
+| `--line-thickness n` | Draw the outline and the lines of the passages this thick, for example 4, in the units of the SVG. The circles at the entrance, branching points and stations grow in proportion. Does not affect the lengths | outline as in the input, passages 1.4 × multiplier |
 | `--rotate n` | Turn the map clockwise by 90, 180 or 270 degrees in the output, see below | 0 |
 | `--separate-summary file.svg` | Write the summary table to this SVG file, and not below the map, see below | |
 | `--holethreshold n` | Passed to cave-outliner (3D input only) | 40 |

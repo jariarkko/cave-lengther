@@ -61,6 +61,10 @@ const char* usage =
   "                         as cave-outliner has already removed small holes)\n"
   "  --csv file             Write the table of passages also to this file\n"
   "  --fontsize n           Size of the length labels (default 9 times multiplier)\n"
+  "  --line-thickness n     Draw the outline and the lines of the passages with lines this\n"
+  "                         thick, for example 4, in the units of the SVG. By default the\n"
+  "                         outline is as in the input, and the passages are 1.4 times\n"
+  "                         multiplier\n"
   "  --rotate n             Turn the map clockwise by 90, 180 or 270 degrees in the output.\n"
   "                         Texts stay horizontal. --entrance and --no-path are still given\n"
   "                         in the coordinates of the outline\n"
@@ -81,6 +85,7 @@ struct Options {
   std::string input, output, csv, summary, outline, outliner;
   int holeThreshold = 40;
   double fontSize = 0;
+  double lineThickness = 0;      // 0 is the usual one
   int rotation = 0;              // degrees clockwise
 };
 
@@ -166,6 +171,7 @@ Options parseOptions(int argc, char** argv) {
     else if (a == "--outline") o.outline = next();
     else if (a == "--outliner") o.outliner = next();
     else if (a == "--fontsize") o.fontSize = positive();
+    else if (a == "--line-thickness") o.lineThickness = positive();
     else if (a == "--rotate") {
       o.rotation = whole(notNegative());
       if (o.rotation % 90 || o.rotation > 270) throw UserError(a + " must be 0, 90, 180 or 270");
@@ -397,7 +403,8 @@ int main(int argc, char** argv) {
     std::string svg = outlineOf(options, argv[0]);
     Outline outline = readOutline(svg, options.entrance, options.direction, options.parameters);
     Survey survey = findPassages(outline, options.entrance, options.direction, options.parameters);
-    Drawing drawing = drawSurvey(svg, outline, survey, options.fontSize, options.rotation, !options.summary.empty());
+    Drawing drawing = drawSurvey(svg, outline, survey, options.fontSize, options.rotation, !options.summary.empty(),
+                                 options.lineThickness);
     writeFile(options.output, drawing.map);
     if (!options.summary.empty()) writeFile(options.summary, drawing.summary);
     report(survey, outline, options);
