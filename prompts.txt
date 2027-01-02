@@ -251,3 +251,7 @@ A: --line-thickness 4 is done and rebuilt on your Mac: outline and path both get
 
 28/ Can you add some logic to do a simple adjustment to label placement, to avoid placing them on top of the route path or the cave wall? Quite many overlaps with the 90 degree rotation in our example cave, for instance. Thanks!
 
+A: Label placement that avoids the path and walls will get done in the same work.
+
+Label placement now avoids the path, walls and other labels; on the rotated Valentine map the four overlapping labels are clear, and other rotations and sizes checked clean too. It is always on, so unrotated maps shift slightly as well. One caveat: P6's text is wider than its pillar, so it sits outside the cave with a leader line crossing P5; a smaller font size fixes that. Tests pass, README updated, rebuilt on your Mac, uncommitted.
+
