@@ -131,6 +131,9 @@ left out, and one that is 0.4 m wide is measured.
   separated.
 * On the map each segment has its own name and length, and small white circles mark
   the branching points. The black dot is the entrance.
+* The label of a segment is placed beside it, as near its middle as possible, where it is not on top of the lines of the passages,
+  the walls or other labels. A thin line connects it to the segment. If there is no such place nearby, the least bad one is used;
+  a smaller `--fontsize` helps then.
 * Each passage has its own color, the same on the map, in the labels and in the table. All
   segments of a passage have the same color. There are twelve colors: a dark and a light shade of red, blue,
   green, orange, purple and teal. Dark ones are used first. Passages that meet do not get two

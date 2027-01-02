@@ -269,6 +269,36 @@ def read_svg(file):
     return text, size, lines
 
 
+def covered_labels(file):
+    """Returns the names of the labels on the map that are on top of a passage line, the outline or another label."""
+    with open(file) as f:
+        outline, rest = f.read().split('<g id="cave-lengther"')
+    turn = re.search(r"translate\(([-\d.]+) ([-\d.]+)\) rotate\((\d+)\)", outline)
+    dx, dy, a = (float(turn[1]), float(turn[2]), math.radians(int(turn[3]))) if turn else (0, 0, 0)
+
+    def points(text):
+        return [tuple(map(float, p.split(","))) for p in text.split()]
+
+    lines = [points(p) for p in re.findall(r'<polyline[^>]* points="([^"]*)"', rest)]
+    walls = [points(p) for p in re.findall(r'<polyline points="([^"]*)"', outline)]
+    walls += [[(float(x1), float(y1)), (float(x2), float(y2))] for x1, y1, x2, y2 in
+              re.findall(r'<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"', outline)]
+    lines += [[(dx + x * math.cos(a) - y * math.sin(a), dy + x * math.sin(a) + y * math.cos(a)) for x, y in w] for w in walls]
+    dots = []       # places on the lines, half a unit apart
+    for line in lines:
+        for (ax, ay), (bx, by) in zip(line, line[1:]):
+            n = int(math.hypot(bx - ax, by - ay) / 0.5) + 1
+            dots += [(ax + (bx - ax) * k / n, ay + (by - ay) * k / n) for k in range(n + 1)]
+    boxes = {}
+    for x, y, size, text in re.findall(r'<text x="([-\d.]+)" y="([-\d.]+)" font-size="([\d.]+)px"[^>]*>(P[\d.]+: [^<]*)<', rest):
+        x, y, size = float(x), float(y), float(size)
+        boxes[text.split(":")[0]] = (x, y - 0.75 * size, x + 0.54 * size * len(text), y)
+    bad = [name for name, (x1, y1, x2, y2) in boxes.items() if any(x1 < x < x2 and y1 < y < y2 for x, y in dots)]
+    bad += [n for n, b in boxes.items() for o, c in boxes.items()
+            if n != o and b[0] < c[2] and b[2] > c[0] and b[1] < c[3] and b[3] > c[1]]
+    return sorted(set(bad)) if boxes else ["no labels found"]
+
+
 def check_output_options():
     """Tests --rotate, --separate-summary and --line-thickness with the branch cave. Returns a list of problems."""
     problems = []
@@ -326,6 +356,8 @@ def check_output_options():
                     problems.append(f"{what}: the size is {size}, expected {map_size}")
             elif size[0] < map_size[0] or size[1] <= map_size[1]:
                 problems.append(f"{what}: the size {size} has no room for the table")
+            if covered_labels(out):
+                problems.append(f"{what}: labels on top of something: {covered_labels(out)}")
             if read_svg_table(summary if separate else out) != right_table:
                 problems.append(f"{what}: the table is different")
     # Thicker lines: the outline and the passages have them, and nothing else in the map moves
@@ -342,6 +374,8 @@ def check_output_options():
             widths = set(re.findall(r'stroke-width="([^"]*)"', part))
             if widths != {"4"}:
                 problems.append(f"--line-thickness 4: the {what} has lines of {sorted(widths)}")
+        if covered_labels(thick):
+            problems.append(f"--line-thickness 4: labels on top of something: {covered_labels(thick)}")
         if lines != right_lines or read_svg_table(thick) != right_table:
             problems.append("--line-thickness 4: the lines or the lengths are different")
     for bad in (["--line-thickness", "0"], ["--rotate", "45"], ["--rotate", "360"], ["--separate-summary", file("-bad.svg")],

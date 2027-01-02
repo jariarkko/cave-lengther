@@ -249,6 +249,5 @@ A: Both options are in and the program on your Mac is rebuilt. --rotate 90 (also
 A: --line-thickness 4 is done and rebuilt on your Mac: outline and path both get that stroke width, and the entrance, branch and station circles scale with it. Lengths and labels are unchanged, tests pass, README updated. Left uncommitted for you, like your earlier commit.
 
 
-
-
+28/ Can you add some logic to do a simple adjustment to label placement, to avoid placing them on top of the route path or the cave wall? Quite many overlaps with the 90 degree rotation in our example cave, for instance. Thanks!
 

@@ -3,6 +3,7 @@
 #include "svgoutput.hh"
 
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <limits>
@@ -132,22 +133,127 @@ struct Rotation {
   }
 };
 
-// Counts the walls under a label.
+// Counts the walls in an area, such as under a label.
 //   outline: the outline, which has not been turned
 //   rotation: how the map is turned
-//   b: place of the label on the turned map, in SVG coordinates
-//   Returns how many times there is a wall when going over the label from left to right, in all its pixel rows together.
+//   b: the area on the turned map, in SVG coordinates
+//   Returns how many pairs of neighbouring pixels have a wall between them. It is 0 only if the area is all cave or all rock.
 int wallsUnder(const Outline& outline, const Rotation& rotation, const Box& b) {
   Point p = outline.toPixel(rotation.turnBack({b.x1, b.y1})), q = outline.toPixel(rotation.turnBack({b.x2, b.y2}));
-  int x1 = (int)std::min(p.x, q.x), x2 = (int)std::max(p.x, q.x);
-  int y1 = (int)std::min(p.y, q.y), y2 = (int)std::max(p.y, q.y);
+  int x1 = (int)std::floor(std::min(p.x, q.x)), x2 = (int)std::ceil(std::max(p.x, q.x));
+  int y1 = (int)std::floor(std::min(p.y, q.y)), y2 = (int)std::ceil(std::max(p.y, q.y));
   int walls = 0;
-  if (rotation.sideways()) {
-    for (int x = x1; x <= x2; x++) for (int y = y1; y < y2; y++) walls += outline.isCave(x, y) != outline.isCave(x, y + 1);
-  } else {
-    for (int y = y1; y <= y2; y++) for (int x = x1; x < x2; x++) walls += outline.isCave(x, y) != outline.isCave(x + 1, y);
+  for (int y = y1; y <= y2; y++) for (int x = x1; x <= x2; x++) {
+    bool cave = outline.isCave(x, y);
+    walls += (x < x2 && cave != outline.isCave(x + 1, y)) + (y < y2 && cave != outline.isCave(x, y + 1));
   }
   return walls;
+}
+
+// Makes an area larger.
+//   b: the area
+//   margin: how much to add on each side, in SVG units
+//   Returns the larger area.
+Box grow(const Box& b, double margin) {
+  return { b.x1 - margin, b.y1 - margin, b.x2 + margin, b.y2 + margin };
+}
+
+// Tells if two areas have a common part.
+//   a, b: the areas
+//   Returns true if they do; touching at the edge is not enough.
+bool overlap(const Box& a, const Box& b) {
+  return a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1;
+}
+
+// Tells if a straight line goes through an area.
+//   b: the area
+//   p, q: ends of the line
+//   Returns true if some part of the line is inside the area.
+bool goesThrough(const Box& b, const Point& p, const Point& q) {
+  double from = 0, to = 1;         // the part of the line that is inside, as shares of its length
+  for (auto [at, change, low, high] : { std::array<double, 4>{p.x, q.x - p.x, b.x1, b.x2},
+                                        std::array<double, 4>{p.y, q.y - p.y, b.y1, b.y2} }) {
+    if (change == 0) {
+      if (at <= low || at >= high) return false;
+    } else {
+      from = std::max(from, std::min((low - at) / change, (high - at) / change));
+      to = std::min(to, std::max((low - at) / change, (high - at) / change));
+    }
+  }
+  return from < to;
+}
+
+// Place of a label, and of the thin line from it to its segment
+struct Label {
+  Box box;
+  bool hasLine = false;      // false if there was no room for the label on the map
+  Point from, to;            // ends of the thin line, at the label and at the segment
+};
+
+// Finds a place for the label of a segment: beside the segment and as near its middle as possible, but not on top of the
+// lines of the passages, the walls or other labels, if there is such a place. Otherwise the least bad place is chosen.
+//   outline: the outline, which has not been turned
+//   rotation: how the map is turned
+//   survey: the passages, with the coordinates of the turned map
+//   t, s: the passage and its segment
+//   boxW, boxH: size of the label, in SVG units; the height is the font size
+//   width, height: size of the turned map, or 0 if not known
+//   pathMargin, wallMargin: how far to stay from the middle of the lines of the passages and of the walls, in SVG units
+//   placed: the labels that have a place already
+//   Returns the place.
+Label placeLabel(const Outline& outline, const Rotation& rotation, const Survey& survey, const Passage& t, const Segment& s,
+                 double boxW, double boxH, double width, double height, double pathMargin, double wallMargin,
+                 const std::vector<Label>& placed) {
+  // Each place has a cost, and the lowest one wins. The costs of overlaps are so large that even a distant free place is
+  // better. The quick checks come first, and a place is given up as soon as it costs more than the best one so far.
+  const double onLabel = 2000, onPath = 1000, onWall = 500, lineOverLabel = 300, lineOverPath = 40;
+  const int m = outline.multiplier;
+  double bestCost = std::numeric_limits<double>::infinity();
+  Label best;
+  best.box = {0, 0, boxW, boxH};
+  for (int step = 0; step <= 40; step++) {
+    double share = 0.5 + (step % 2 ? 1 : -1) * ((step + 1) / 2) * 0.0225;
+    const Point& p = t.line[s.first + (size_t)(share * (s.last - s.first))];
+    for (double away : {0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 13.0}) for (int side = 0; side < 16; side++) {
+      double angle = side * M_PI / 8;
+      double cx = p.x + std::cos(angle) * (boxW / 2 + away * boxH);
+      double cy = p.y + std::sin(angle) * (boxH / 2 + away * boxH);
+      Box b { cx - boxW / 2, cy - boxH / 2, cx + boxW / 2, cy + boxH / 2 };
+      if (b.x1 < 1 || b.y1 < 1 || (width > 0 && b.x2 > width - 1) || (height > 0 && b.y2 > height - 1)) continue;
+      double cost = 4.0 * away + 0.2 * step;
+      if (cost >= bestCost) continue;
+      Point near { std::clamp(p.x, b.x1, b.x2), std::clamp(p.y, b.y1, b.y2) };
+      for (const Label& o : placed) {
+        if (overlap(b, grow(o.box, 0.2 * boxH))) cost += onLabel;
+        if (goesThrough(o.box, p, near) || (o.hasLine && goesThrough(b, o.from, o.to))) cost += lineOverLabel;
+      }
+      if (cost >= bestCost) continue;
+      const Box clear = grow(b, pathMargin);
+      for (const Passage& other : survey.passages) {
+        for (size_t i = 1; i < other.line.size(); i++) {
+          if (goesThrough(clear, other.line[i - 1], other.line[i])) { cost += onPath; break; }
+        }
+      }
+      if (cost >= bestCost) continue;
+      // The thin line to the label should not cross other segments
+      double reach = distance(p, near);
+      for (const Passage& other : survey.passages) {
+        if (reach == 0) break;
+        for (size_t i = 0; i < other.line.size(); i++) {
+          if (other.number == t.number && i + 10 >= s.first && i <= s.last + 10) continue;   // this segment
+          const Point& q = other.line[i];
+          double along = ((q.x - p.x) * (near.x - p.x) + (q.y - p.y) * (near.y - p.y)) / reach;
+          double aside = ((q.x - p.x) * (near.y - p.y) - (q.y - p.y) * (near.x - p.x)) / reach;
+          if (along >= 0 && along <= reach && std::fabs(aside) < m) { cost += lineOverPath; break; }
+        }
+      }
+      if (cost >= bestCost) continue;
+      int walls = wallsUnder(outline, rotation, grow(b, wallMargin));
+      if (walls) cost += onWall + 8.0 * walls * m / boxH;
+      if (cost < bestCost) { bestCost = cost; best = { b, true, near, p }; }
+    }
+  }
+  return best;
 }
 
 // Chooses a color for each passage. Passages have different colors as long as there are enough of them, and
@@ -306,53 +412,20 @@ Drawing drawSurvey(const std::string& svgText, const Outline& outline, const Sur
   drawing += "<circle cx=\"" + format("%.1f\" cy=\"%.1f", survey.entrance.x, survey.entrance.y) +
     "\" r=\"" + format("%g", 2 * dot) + "\" fill=\"black\" />\n";
 
-  // Labels: beside the segment, as near its middle as possible, clear of walls and other labels
-  std::vector<Box> taken;
+  // Labels, with some space between them and the lines
+  const double space = 0.15 * fontSize;
+  const double wallWidth = lineThickness > 0 ? lineThickness : m;
+  std::vector<Label> labels;
   for (const Passage& t : survey.passages) for (size_t k = 0; k < t.segments.size(); k++) {
-    const Segment& s = t.segments[k];
-    std::string label = t.segmentName(k) + ": " + format("%.1f m", s.length);
-    double boxW = 0.56 * fontSize * label.size(), boxH = fontSize;
-    double bestCost = std::numeric_limits<double>::infinity();
-    Box best {0, 0, boxW, boxH};
-    Point anchor;
-    for (int step = 0; step <= 20; step++) {
-      double share = 0.5 + (step % 2 ? 1 : -1) * ((step + 1) / 2) * 0.045;
-      const Point& p = t.line[s.first + (size_t)(share * (s.last - s.first))];
-      for (double away : {0.5, 1.5, 2.5, 4.0, 6.0, 8.0}) for (int side = 0; side < 8; side++) {
-        double angle = side * M_PI / 4;
-        double cx = p.x + std::cos(angle) * (boxW / 2 + away * fontSize);
-        double cy = p.y + std::sin(angle) * (boxH / 2 + away * fontSize);
-        Box b { cx - boxW / 2, cy - boxH / 2, cx + boxW / 2, cy + boxH / 2 };
-        if (b.x1 < 1 || b.y1 < 1 || (width > 0 && b.x2 > width - 1) || (height > 0 && b.y2 > height - 1)) continue;
-        double cost = 4.0 * away + 0.4 * step;
-        for (const Box& o : taken) if (b.x1 < o.x2 && b.x2 > o.x1 && b.y1 < o.y2 && b.y2 > o.y1) cost += 1000;
-        for (const Passage& other : survey.passages) for (const Point& q : other.line) {
-          if (q.x > b.x1 && q.x < b.x2 && q.y > b.y1 && q.y < b.y2) { cost += 200; break; }
-        }
-        // The thin line to the label should not cross other segments
-        Point near { std::clamp(p.x, b.x1, b.x2), std::clamp(p.y, b.y1, b.y2) };
-        double reach = distance(p, near);
-        for (const Passage& other : survey.passages) {
-          if (reach == 0) break;
-          for (size_t i = 0; i < other.line.size(); i++) {
-            if (other.number == t.number && i + 10 >= s.first && i <= s.last + 10) continue;   // this segment
-            const Point& q = other.line[i];
-            double along = ((q.x - p.x) * (near.x - p.x) + (q.y - p.y) * (near.y - p.y)) / reach;
-            double aside = ((q.x - p.x) * (near.y - p.y) - (q.y - p.y) * (near.x - p.x)) / reach;
-            if (along >= 0 && along <= reach && std::fabs(aside) < m) { cost += 40; break; }
-          }
-        }
-        cost += 8.0 * wallsUnder(outline, rotated, b) * m / fontSize;
-        if (cost < bestCost) { bestCost = cost; best = b; anchor = p; }
-      }
-    }
-    taken.push_back(best);
-    // A thin line from the label to its segment
+    std::string label = t.segmentName(k) + ": " + format("%.1f m", t.segments[k].length);
+    Label place = placeLabel(outline, rotated, survey, t, t.segments[k], 0.56 * fontSize * label.size(), fontSize, width, height,
+                             lineWidth / 2 + space, wallWidth / 2 + space, labels);
+    labels.push_back(place);
+    const Box& best = place.box;
     const std::string& color = colors[t.number - 1];
-    if (bestCost < std::numeric_limits<double>::infinity()) {
-      Point from { std::clamp(anchor.x, best.x1, best.x2), std::clamp(anchor.y, best.y1, best.y2) };
-      drawing += "<line x1=\"" + format("%.1f\" y1=\"%.1f", from.x, from.y) + "\" x2=\"" +
-        format("%.1f\" y2=\"%.1f", anchor.x, anchor.y) + "\" stroke=\"" + color +
+    if (place.hasLine) {
+      drawing += "<line x1=\"" + format("%.1f\" y1=\"%.1f", place.from.x, place.from.y) + "\" x2=\"" +
+        format("%.1f\" y2=\"%.1f", place.to.x, place.to.y) + "\" stroke=\"" + color +
         "\" stroke-width=\"" + format("%.1f", 0.4 * m) + "\" />\n";
     }
     // The white edge is a separate text under the label, since not all programs know paint-order
